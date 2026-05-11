@@ -25,8 +25,11 @@ import logging
 logging.basicConfig(level=logging.WARNING)
 
 class USBBenchmark:
-    def __init__(self):
+    def __init__(self, channels: int = 8):
+        if channels < 1 or channels > 8:
+            raise ValueError("channels must be in range 1..8")
         self.device = None
+        self.channels = channels
         self.latencies = []
         self.write_latencies = []
         self.read_latencies = []
@@ -36,45 +39,50 @@ class USBBenchmark:
     def connect(self):
         """Connect to device and initialize."""
         try:
-            self.device = Hantek1008()
-            print("✓ Device connected")
+            active = list(range(self.channels))
+            self.device = Hantek1008(active_channels=active)
+            self.device.connect()
+            self.device.init()
+            print(f"✓ Device connected ({self.channels} channels)")
             return True
         except Exception as e:
             print(f"✗ Failed to connect: {e}")
             return False
     
     def measure_latency(self, samples: int = 100) -> Tuple[float, float, float]:
-        """Measure USB operation latency with timing instrumentation.
-        
+        """Measure per-sample round-trip latency in roll mode.
+
+        Each sample row requires: ping + 0xc7 poll + one or more 0xc8 reads.
+        We time each row individually to get min/avg/max.
+
         Returns: (min_ms, avg_ms, max_ms)
         """
-        latencies = []
-        
-        # Time a sequence of write/read round-trips during roll mode init
         try:
-            self.device.set_active_channels([0, 1, 2, 3, 4, 5, 6, 7])  # All 8 channels
-            print(f"  Measuring {samples} USB operations...", end=" ", flush=True)
-            
-            # We'll instrument by running a short acquisition and timing the USB calls
-            # For now, use timing from a known fast operation sequence
-            start = time.perf_counter()
-            for i in range(samples):
-                # Each iteration does a ping (write + read)
-                pass
-            end = time.perf_counter()
-            
-            # Estimate from driver logs (rough: ~1-5ms per write+read pair)
-            avg_latency = (end - start) / max(samples, 1) * 1000  # Convert to ms
-            min_latency = 0.5  # Typical USB minimum
-            max_latency = 20.0  # Worst case
-            
-            latencies.append(avg_latency)
-            print(f"✓ Done")
-            return (min_latency, avg_latency, max_latency)
-            
+            print(f"  Measuring {samples} sample round-trips...", end=" ", flush=True)
+            sample_times: List[float] = []
+            t_prev = time.perf_counter()
+            sample_count = 0
+            for _row in self.device.request_samples_roll_mode_single_row(sampling_rate=440):
+                now = time.perf_counter()
+                sample_times.append((now - t_prev) * 1000)  # ms
+                t_prev = now
+                sample_count += 1
+                if sample_count >= samples:
+                    break
+
+            if not sample_times:
+                print("✗ No samples")
+                return (0.0, 0.0, 0.0)
+
+            min_lat = min(sample_times)
+            avg_lat = statistics.mean(sample_times)
+            max_lat = max(sample_times)
+            print(f"✓ Done ({sample_count} samples, avg={avg_lat:.2f}ms)")
+            return (min_lat, avg_lat, max_lat)
+
         except Exception as e:
             print(f"✗ Error: {e}")
-            return (0, 0, 0)
+            return (0.0, 0.0, 0.0)
     
     def measure_throughput(self, rate: int, duration: int = 10) -> dict:
         """Measure sustained throughput at a specific sample rate.
@@ -88,20 +96,19 @@ class USBBenchmark:
         print(f"  Rate {rate:3d} Sa/s for {duration}s:", end=" ", flush=True)
         
         try:
-            self.device.set_active_channels([0, 1, 2, 3, 4, 5, 6, 7])  # All 8 channels
             samples_received = 0
             sample_count = 0
             start = time.perf_counter()
             
             # Run continuous roll-mode acquisition
-            for row in self.device.request_samples_roll_mode_single_row(sampling_rate=rate, mode="volt"):
+            for row in self.device.request_samples_roll_mode_single_row(sampling_rate=rate):
                 sample_count += 1
                 elapsed = time.perf_counter() - start
-                
+
                 if elapsed >= duration:
                     break
-                
-                # Each row = 1 sample per channel * 8 channels = 8 samples
+
+                # Each row = 1 sample per channel across active channels
                 samples_received += len(row)
             
             elapsed = time.perf_counter() - start
@@ -109,8 +116,7 @@ class USBBenchmark:
             # Theoretical throughput (bytes per second)
             # 12-bit data = 2 bytes per sample
             bytes_per_sample = 2
-            channels = 8
-            samples_per_rate_unit = channels  # Each "sample" from device is all channels
+            channels = self.channels
             
             actual_rate = sample_count / elapsed if elapsed > 0 else 0
             throughput_bytes_sec = (sample_count * channels * bytes_per_sample) / elapsed if elapsed > 0 else 0
@@ -156,14 +162,12 @@ class USBBenchmark:
         print(f"  Stress test @ {rate} Sa/s for {duration}s:", end=" ", flush=True)
         
         try:
-            self.device.set_active_channels([0, 1, 2, 3, 4, 5, 6, 7])
-            
             samples_received = 0
             sample_times = []
             start = time.perf_counter()
             prev_time = start
             
-            for row in self.device.request_samples_roll_mode_single_row(sampling_rate=rate, mode="volt"):
+            for row in self.device.request_samples_roll_mode_single_row(sampling_rate=rate):
                 now = time.perf_counter()
                 sample_times.append(now - prev_time)
                 prev_time = now
@@ -210,7 +214,7 @@ def main():
     
     args = parser.parse_args()
     
-    bench = USBBenchmark()
+    bench = USBBenchmark(channels=args.channels)
     
     # Connect
     if not bench.connect():
@@ -224,8 +228,11 @@ def main():
     print(f"  Min: {min_lat:.2f}ms | Avg: {avg_lat:.2f}ms | Max: {max_lat:.2f}ms\n")
     
     # Throughput at various rates
-    print("Throughput Profile (all 8 channels):")
-    rates = [1, 5, 22, 44, 88, 220, 440]
+    print(f"Throughput Profile ({args.channels} channels):")
+    valid_rates = [int(r) for r in bench.device.valid_roll_mode_sampling_rates() if float(r).is_integer()]
+    rates = [r for r in [1, 5, 22, 44, 88, 220, 440] if r in valid_rates]
+    if not rates:
+        rates = valid_rates
     results = []
     for rate in rates:
         result = bench.measure_throughput(rate, duration=args.duration)
@@ -240,13 +247,20 @@ def main():
     # Optional stress test
     if args.stress:
         print("\n=== Stress Test (60s) ===\n")
-        stress_result = bench.measure_throughput(args.rate, duration=60)
+        stress_result = bench.run_stress_test(args.rate, duration=60)
         
         print(f"\nStress: {args.rate} Sa/s x 60s")
-        print(f"  Total: {stress_result['samples']} rows")
-        print(f"  Rate: {stress_result['rows_per_sec']:.1f} rows/s")
-        print(f"  Throughput: {stress_result['bytes_per_sec']/1024:.1f} KB/s")
-        print(f"  USB utilization: {stress_result['efficiency_pct']:.1f}%")
+        if "error" in stress_result:
+            print(f"  Error: {stress_result['error']}")
+        else:
+            print(f"  Total: {stress_result['samples_received']} rows")
+            if stress_result["duration"] > 0:
+                print(f"  Rate: {stress_result['samples_received']/stress_result['duration']:.1f} rows/s")
+            print(f"  Avg jitter: {stress_result['jitter_pct']:.2f}%")
+            print(f"  Max jitter: {stress_result['max_jitter_sec']*1000:.2f} ms")
+
+    if bench.device is not None:
+        bench.device.close()
 
 if __name__ == "__main__":
     main()

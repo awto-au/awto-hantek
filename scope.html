@@ -99,6 +99,21 @@
 
         .status-inline {
             margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-rate {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            padding: 5px 9px;
+            border-radius: 2px;
+            color: #b8c0c8;
+            border: 1px solid #4a5560;
+            background: rgba(24, 29, 35, 0.92);
+            white-space: nowrap;
         }
 
         button,
@@ -389,7 +404,7 @@
         }
 
         .live-channel-display table td {
-            padding: 5px 6px;
+            padding: 4px 5px;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
@@ -464,6 +479,7 @@
                     <option value="roll">Roll</option>
                     <option value="burst">Burst Trigger</option>
                 </select>
+                <select id="demoPatternSelect" style="display:none;" aria-label="Demo pattern"></select>
                 <select id="nsPerDivSelect" disabled>
                     <option value="200000">200 us/div</option>
                     <option value="500000" selected>500 us/div</option>
@@ -494,7 +510,10 @@
                 </div>
             </div>
 
-            <div class="status disconnected status-inline" id="status">Disconnected</div>
+            <div class="status-inline">
+                <div class="status disconnected" id="status">Disconnected</div>
+                <div class="status-rate" id="statusRate">Rate: -</div>
+            </div>
         </div>
 
         <div class="scope-view">
@@ -510,10 +529,6 @@
                 <div class="info-line">
                     <span class="label">Channels:</span>
                     <span class="value" id="infoChannels">-</span>
-                </div>
-                <div class="info-line">
-                    <span class="label">Sampling Rate:</span>
-                    <span class="value" id="infoRate">-</span>
                 </div>
                 <div class="info-line">
                     <span class="label">V/div:</span>
@@ -534,6 +549,10 @@
                 <div class="info-line">
                     <span class="label">Status:</span>
                     <span class="value" id="infoStatus">Idle</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Rate:</span>
+                    <span class="value" id="infoRate">-</span>
                 </div>
                 <div class="info-line">
                     <span class="label">FPS:</span>
@@ -649,30 +668,41 @@
             </div>
         </div>
 
+        <div id="selfTestPanel" class="self-test-panel">
+            <span class="st-label">Sample Rate Self-Test</span>
+            <span id="selfTestStatus" class="st-measuring">Waiting for stream…</span>
+        </div>
+
         <div class="live-channel-display">
             <h3 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: #9aa2ab;">Channel Statistics</h3>
-            <table style="width: 100%; font-size: 11px; color: #dbe1e8; font-family: 'IBM Plex Mono', monospace; border-collapse: collapse; line-height: 1.4; table-layout: auto;">
+            <table style="width: 100%; font-size: 11px; color: #dbe1e8; font-family: 'IBM Plex Mono', monospace; border-collapse: collapse; line-height: 1.4; table-layout: fixed;">
+                <colgroup>
+                    <col style="width: 5ch;">
+                    <col style="width: 8ch;">
+                    <col style="width: 10ch;">
+                    <col style="width: 10ch;">
+                    <col style="width: 10ch;">
+                    <col style="width: 10ch;">
+                    <col style="width: 10ch;">
+                    <col style="width: 10ch;">
+                    <col style="width: 8ch;">
+                </colgroup>
                 <thead>
                     <tr style="border-bottom: 1px solid #3d4751; color: #9aa2ab;">
-                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">CH</th>
-                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Status</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Last</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Vpp</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Avg</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Min</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Max</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Stdev</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Freq</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">CH</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Status</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Last</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Vpp</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Avg</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Min</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Max</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Stdev</th>
+                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Freq</th>
                     </tr>
                 </thead>
                 <tbody id="liveChannelTableBody" style="font-size: 11px;">
                 </tbody>
             </table>
-        </div>
-
-        <div id="selfTestPanel" class="self-test-panel">
-            <span class="st-label">Sample Rate Self-Test</span>
-            <span id="selfTestStatus" class="st-measuring">Waiting for stream…</span>
         </div>
     </div>
 
@@ -702,13 +732,14 @@
         let autoConnectTimer = null;
         let connectInProgress = false;
         let hoveredChannel = null;
+        let isDemoMode = false;
 
         // Self-test state
         let selfTestTimer = null;
         let selfTestStartSample = 0;
         let selfTestStartTime = 0;
         let selfTestDone = false;
-        const SELF_TEST_DURATION_MS = 5000;
+        const SELF_TEST_DURATION_MS = 1000;
 
         // Vendor specifications for Hantek 1008C
         const vendorSpecs = {
@@ -847,6 +878,33 @@
             document.getElementById("triggerSlopeSelect").disabled = !burst || isStreaming;
             document.getElementById("freeRunCheckbox").disabled = !burst || isStreaming;
             document.getElementById("triggerLevelSlider").disabled = !burst || isStreaming;
+            const demoPatternSelect = document.getElementById("demoPatternSelect");
+            if (demoPatternSelect) {
+                demoPatternSelect.disabled = !isDemoMode || isStreaming;
+            }
+        }
+
+        function syncDemoPatternControl(patterns, selectedPattern) {
+            const select = document.getElementById("demoPatternSelect");
+            if (!select) return;
+
+            if (!isDemoMode || !patterns?.length) {
+                select.innerHTML = "";
+                select.style.display = "none";
+                return;
+            }
+
+            select.innerHTML = "";
+            for (const pattern of patterns) {
+                const option = document.createElement("option");
+                option.value = pattern;
+                option.textContent = pattern === "high-speed" ? "High Speed" : "Sine";
+                if (pattern === selectedPattern) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            }
+            select.style.display = "inline-block";
         }
 
         function updateTriggerLevelDisplay() {
@@ -867,6 +925,13 @@
                 mode,
                 channels: Array.from(selectedChannels).sort((a, b) => a - b).map((ch) => ch + 1),
             };
+
+            if (isDemoMode) {
+                const demoPattern = document.getElementById("demoPatternSelect")?.value;
+                if (demoPattern) {
+                    payload.demo_pattern = demoPattern;
+                }
+            }
 
             if (mode === "burst") {
                 payload.ns_per_div = parseInt(document.getElementById("nsPerDivSelect").value, 10) || 500000;
@@ -946,6 +1011,25 @@
                 selfTestDone = true;
                 selfTestTimer = null;
             }, SELF_TEST_DURATION_MS);
+        }
+
+        function updateRateReadout(rateText) {
+            const nextRate = rateText || "-";
+            document.getElementById("infoRate").textContent = nextRate;
+            document.getElementById("statusRate").textContent = `Rate: ${nextRate}`;
+        }
+
+        function clearWaveformState() {
+            for (let ch = 0; ch < 8; ch++) {
+                samples[ch] = [];
+            }
+            channelLiveValues = Array(8).fill(null);
+            sampleCount = 0;
+            drawPulse = 1;
+            document.getElementById("infoSamples").textContent = "0";
+            updateHoverReadout(hoveredChannel);
+            updateLegend();
+            updateLiveChannelTable();
         }
 
         function showSelfTestResult(expected, measured, elapsed) {
@@ -1115,15 +1199,15 @@
                 
                 const row = document.createElement("tr");
                 row.innerHTML = `
-                    <td style="text-align: left; padding: 5px 6px; color: ${colors[ch]}; font-weight: 700; text-transform: uppercase;"><b>Ch${ch + 1}</b></td>
-                    <td style="text-align: left; padding: 5px 6px;">${status}</td>
-                    <td style="text-align: right; padding: 5px 6px;">${value}</td>
-                    <td style="text-align: right; padding: 5px 6px;">${p2p}</td>
-                    <td style="text-align: right; padding: 5px 6px;">${avgVal}</td>
-                    <td style="text-align: right; padding: 5px 6px;">${minVal}</td>
-                    <td style="text-align: right; padding: 5px 6px;">${maxVal}</td>
-                    <td style="text-align: right; padding: 5px 6px;">${stdev}</td>
-                    <td style="text-align: right; padding: 5px 6px;">—</td>
+                    <td style="text-align: left; padding: 4px 5px; color: ${colors[ch]}; font-weight: 700; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis;"><b>Ch${ch + 1}</b></td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${status}</td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${value}</td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${p2p}</td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${avgVal}</td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${minVal}</td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${maxVal}</td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${stdev}</td>
+                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">—</td>
                 `;
                 el.appendChild(row);
             }
@@ -1288,12 +1372,7 @@
                 document.getElementById("resetBtn").disabled = false;
                 document.getElementById("infoStatus").textContent = "Connected";
 
-                for (let ch = 0; ch < 8; ch++) {
-                    samples[ch] = [];
-                }
-                channelLiveValues = Array(8).fill(null);
-                drawPulse = 1;
-                updateLegend();
+                clearWaveformState();
                 syncTriggerControls();
 
                 // Auto-run once connected so signal appears without extra clicks.
@@ -1305,6 +1384,7 @@
             ws.onmessage = (event) => {
                 const msg = JSON.parse(event.data);
                 if (msg.type === "device_info") {
+                    isDemoMode = msg.hardware_available === false;
                     document.getElementById("infoChannels").textContent = msg.channels;
                     document.getElementById("infoVdiv").textContent = msg.vscales.map((v) => v.toFixed(2)).join(", ");
                     if (msg.valid_rates?.length) {
@@ -1317,11 +1397,17 @@
                     if (msg.valid_vscales?.length) {
                         document.getElementById("supportVscales").textContent = msg.valid_vscales.join(", ") + " V/div";
                     }
+                    if (msg.hardware_available === false) {
+                        document.getElementById("infoStatus").textContent = "No hardware (synthetic stream)";
+                    }
+                    syncDemoPatternControl(msg.demo_patterns, msg.demo_pattern);
+                    syncTriggerControls();
                     updateSpecsDisplay();
                 }
 
                 if (msg.type === "stream_started") {
                     document.getElementById("infoStatus").textContent = msg.mode === "burst" ? "Burst armed" : "Streaming";
+                    clearWaveformState();
                     if (msg.mode === "roll") {
                         sampleCount = 0; // server resets sample_num to 0 each stream; sync baseline
                         startSelfTest(msg.rate);
@@ -1389,10 +1475,13 @@
                 document.getElementById("pauseBtn").disabled = true;
                 isStreaming = false;
                 document.getElementById("infoStatus").textContent = "Disconnected";
+                updateRateReadout("-");
                 if (streamWatchdog) {
                     clearInterval(streamWatchdog);
                     streamWatchdog = null;
                 }
+                isDemoMode = false;
+                syncDemoPatternControl([], null);
                 syncTriggerControls();
                 ensureAutoConnectLoop();
             };
@@ -1403,10 +1492,12 @@
                 return;
             }
 
+            clearWaveformState();
             const payload = streamPayload();
-            document.getElementById("infoRate").textContent = payload.mode === "burst"
+            const rateText = payload.mode === "burst"
                 ? `${(payload.ns_per_div / 1000).toFixed(0)} us/div`
                 : `${payload.rate} Sa/s`;
+            updateRateReadout(rateText);
             document.getElementById("infoStatus").textContent = "Streaming";
             isStreaming = true;
             isPaused = false;
@@ -1466,16 +1557,10 @@
         }
 
         function resetDisplay() {
-            for (let ch = 0; ch < 8; ch++) {
-                samples[ch] = [];
-            }
-            channelLiveValues = Array(8).fill(null);
-            sampleCount = 0;
-            drawPulse = 1;
-            document.getElementById("infoSamples").textContent = "0";
+            clearWaveformState();
             document.getElementById("infoStatus").textContent = isStreaming ? "Streaming" : "Idle";
-            updateHoverReadout(hoveredChannel);
-            updateLegend();
+            document.getElementById("selfTestStatus").textContent = "Waiting for stream…";
+            document.getElementById("selfTestStatus").className = "st-measuring";
         }
 
         window.addEventListener("load", () => {

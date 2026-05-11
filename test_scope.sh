@@ -10,6 +10,9 @@ VENV_DIR="$REPO_ROOT/.venv-ft"
 # Create log directory
 mkdir -p "$LOG_DIR"
 
+# Start clean so stale failures from prior runs do not pollute results.
+find "$LOG_DIR" -maxdepth 1 -type f \( -name '*.log' -o -name '*.txt' -o -name '*.json' \) -delete
+
 # Activate venv
 source "$VENV_DIR/bin/activate"
 
