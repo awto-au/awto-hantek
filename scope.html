@@ -303,9 +303,27 @@
         }
 
         .info-box h3 {
-            margin-bottom: 8px;
             font-size: 13px;
             color: #c9d0d8;
+        }
+
+        .info-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .mini-btn {
+            padding: 4px 8px;
+            font-size: 10px;
+            border-radius: 2px;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .specs-panel.hidden {
+            display: none;
         }
 
         .live-channel-display {
@@ -315,6 +333,51 @@
             backdrop-filter: blur(2px);
             padding: 10px;
             margin-top: 10px;
+        }
+
+        .self-test-panel {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 3px;
+            padding: 8px 12px;
+            margin-top: 10px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: #9aa2ab;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .self-test-panel .st-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #6a737d;
+            flex-shrink: 0;
+        }
+
+        .self-test-panel .st-value {
+            color: #dbe1e8;
+            font-weight: 600;
+        }
+
+        .self-test-panel .st-pass {
+            color: #2ecc71;
+        }
+
+        .self-test-panel .st-warn {
+            color: #f39c12;
+        }
+
+        .self-test-panel .st-fail {
+            color: #e74c3c;
+        }
+
+        .self-test-panel .st-measuring {
+            color: #6a737d;
+            font-style: italic;
         }
 
         .live-channel-display table tr {
@@ -483,7 +546,11 @@
             </div>
 
             <div class="info-box">
-                <h3>Specs vs Measured</h3>
+                <div class="info-box-header">
+                    <h3>Specs vs Measured</h3>
+                    <button id="specToggleBtn" class="mini-btn" aria-expanded="false" title="Show or hide Specs vs Measured panel">Show</button>
+                </div>
+                <div id="specsPanel" class="specs-panel hidden">
                 <div class="info-line" style="font-weight: 600; color: #b8c0c8; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid #3d4751;">
                     <span class="label">Specification</span>
                     <span class="value" style="text-align: right; width: 120px;">Spec / Measured</span>
@@ -519,6 +586,7 @@
                 <div class="info-line" style="background: rgba(255, 95, 114, 0.1); padding: 4px 6px; border-radius: 2px; margin-top: 6px;">
                     <span class="label" style="color: #ffc3cb;">⚠ Notes:</span>
                     <span class="value" id="specAnomalies" style="color: #ffc3cb; font-size: 11px; cursor:help;">Checking...</span>
+                </div>
                 </div>
             </div>
         </div>
@@ -581,6 +649,11 @@
             </div>
         </div>
 
+        <div id="selfTestPanel" class="self-test-panel">
+            <span class="st-label">Sample Rate Self-Test</span>
+            <span id="selfTestStatus" class="st-measuring">Waiting for stream…</span>
+        </div>
+
         <div class="live-channel-display">
             <h3 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: #9aa2ab;">Channel Statistics</h3>
             <table style="width: 100%; font-size: 11px; color: #dbe1e8; font-family: 'IBM Plex Mono', monospace; border-collapse: collapse; line-height: 1.4; table-layout: auto;">
@@ -629,6 +702,13 @@
         let autoConnectTimer = null;
         let connectInProgress = false;
         let hoveredChannel = null;
+
+        // Self-test state
+        let selfTestTimer = null;
+        let selfTestStartSample = 0;
+        let selfTestStartTime = 0;
+        let selfTestDone = false;
+        const SELF_TEST_DURATION_MS = 5000;
 
         // Vendor specifications for Hantek 1008C
         const vendorSpecs = {
@@ -830,9 +910,70 @@
             resizeCanvas();
             updateLegend();
             updateSpecsDisplay();
+            document.getElementById("specToggleBtn").addEventListener("click", () => toggleSpecsPanel());
             window.addEventListener("resize", resizeCanvas);
             document.getElementById("rateSelect").addEventListener("change", updateSpecsDisplay);
             animationLoop();
+        }
+
+        function toggleSpecsPanel(forceOpen = null) {
+            const panel = document.getElementById("specsPanel");
+            const btn = document.getElementById("specToggleBtn");
+            if (!panel || !btn) return;
+
+            const shouldOpen = forceOpen === null ? panel.classList.contains("hidden") : !!forceOpen;
+            panel.classList.toggle("hidden", !shouldOpen);
+            btn.textContent = shouldOpen ? "Hide" : "Show";
+            btn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+        }
+
+        function startSelfTest(expectedRate) {
+            if (selfTestTimer) {
+                clearTimeout(selfTestTimer);
+                selfTestTimer = null;
+            }
+            selfTestDone = false;
+            selfTestStartSample = sampleCount;
+            selfTestStartTime = performance.now();
+            document.getElementById("selfTestStatus").className = "st-measuring";
+            document.getElementById("selfTestStatus").textContent =
+                `Measuring\u2026 (${(SELF_TEST_DURATION_MS / 1000).toFixed(0)}s at ${expectedRate} Sa/s)`;
+
+            selfTestTimer = setTimeout(() => {
+                const elapsed = (performance.now() - selfTestStartTime) / 1000;
+                const measured = (sampleCount - selfTestStartSample) / elapsed;
+                showSelfTestResult(expectedRate, measured, elapsed);
+                selfTestDone = true;
+                selfTestTimer = null;
+            }, SELF_TEST_DURATION_MS);
+        }
+
+        function showSelfTestResult(expected, measured, elapsed) {
+            const deviation = expected > 0 ? ((measured - expected) / expected) * 100 : 0;
+            const absDeviation = Math.abs(deviation);
+            const sign = deviation >= 0 ? "+" : "";
+            let cls, icon;
+            if (absDeviation <= 5) {
+                cls = "st-pass"; icon = "\u2713";
+            } else if (absDeviation <= 15) {
+                cls = "st-warn"; icon = "\u26A0";
+            } else {
+                cls = "st-fail"; icon = "\u2717";
+            }
+            const el = document.getElementById("selfTestStatus");
+            el.className = cls;
+            el.textContent =
+                `${icon} ${measured.toFixed(1)} Sa/s measured  \u2502  expected ${expected} Sa/s  \u2502  ${sign}${deviation.toFixed(1)}%  \u2502  over ${elapsed.toFixed(1)}s`;
+        }
+
+        function handleSelfTestResult(msg) {
+            // Use server-side measurement if provided
+            showSelfTestResult(msg.expected_rate, msg.achieved_rate, msg.duration_sec);
+            if (selfTestTimer) {
+                clearTimeout(selfTestTimer);
+                selfTestTimer = null;
+            }
+            selfTestDone = true;
         }
 
         function resizeCanvas() {
@@ -1181,6 +1322,13 @@
 
                 if (msg.type === "stream_started") {
                     document.getElementById("infoStatus").textContent = msg.mode === "burst" ? "Burst armed" : "Streaming";
+                    if (msg.mode === "roll") {
+                        startSelfTest(msg.rate);
+                    }
+                }
+
+                if (msg.type === "self_test_result") {
+                    handleSelfTestResult(msg);
                 }
 
                 if (msg.type === "capture_started") {

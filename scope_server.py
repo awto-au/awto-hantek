@@ -6,13 +6,14 @@ Streams real-time data from Hantek 1008C device over WebSocket.
 Can run standalone or be controlled via CLI commands.
 
 Usage:
-  python scope_server.py [--port 8765] [--channels 1 2 3 4]
+    python scope_server.py [--port 8765] [--channels 1 2 3 4] [--no-hardware]
 """
 
 import argparse
 import asyncio
 import json
 import logging
+import os
 import sys
 from typing import Any, Set
 
@@ -27,6 +28,10 @@ clients: Set = set()
 server_task = None
 stream_tasks: dict[Any, asyncio.Task] = {}
 device_lock = asyncio.Lock()
+
+
+def _truthy_env(value: str) -> bool:
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 async def broadcast(message: dict):
@@ -172,11 +177,38 @@ async def stream_data(websocket, cmd: dict):
 
 async def stream_roll_data(websocket, rate: float, sample_num: int) -> int:
     """Stream continuous roll-mode samples."""
+    self_test_start_time: float | None = None
+    self_test_start_sample: int = 0
+    self_test_done: bool = False
+    SELF_TEST_DURATION = 5.0
+
     async with device_lock:
-        row_gen = device.request_samples_roll_mode_single_row(sampling_rate=int(rate), mode="volt")
+        row_gen = device.request_samples_roll_mode_single_row(sampling_rate=int(rate))
         for samples in row_gen:
             if getattr(websocket, "closed", False):
                 break
+
+            # Server-side self-test: measure achieved rate over first 5 seconds
+            if not self_test_done:
+                now = asyncio.get_event_loop().time()
+                if self_test_start_time is None:
+                    self_test_start_time = now
+                    self_test_start_sample = sample_num
+                elif now - self_test_start_time >= SELF_TEST_DURATION:
+                    elapsed = now - self_test_start_time
+                    achieved = (sample_num - self_test_start_sample) / elapsed
+                    deviation_pct = (achieved - rate) / rate * 100 if rate > 0 else 0.0
+                    await websocket.send(json.dumps({
+                        "type": "self_test_result",
+                        "mode": "roll",
+                        "expected_rate": rate,
+                        "achieved_rate": round(achieved, 1),
+                        "duration_sec": round(elapsed, 2),
+                        "deviation_pct": round(deviation_pct, 1),
+                        "pass": abs(deviation_pct) <= 10,
+                    }))
+                    self_test_done = True
+
             channels_v = {str(ch): round(float(samples.get(ch, 0.0)), 4) for ch in range(8)}
             await websocket.send(json.dumps({
                 "type": "samples",
@@ -203,6 +235,9 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
     trigger_level = int(cmd.get("trigger_level", 2048))
     pre_samples = int(cmd.get("pre_samples", 2016))
     free_run = bool(cmd.get("free_run", False))
+    max_captures_raw = cmd.get("max_captures")
+    max_captures = int(max_captures_raw) if max_captures_raw is not None else None
+    captures_sent = 0
 
     async with device_lock:
         device.reconfigure(
@@ -216,10 +251,14 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
         )
         device.set_free_run(free_run)
 
+
+
         while not getattr(websocket, "closed", False):
             frame = device.request_samples_burst_mode(mode="volt")
             if not frame:
                 continue
+
+            captures_sent += 1
 
             frame_len = len(next(iter(frame.values())))
             await websocket.send(json.dumps({
@@ -252,21 +291,29 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
                 sample_num += 1
                 await asyncio.sleep(0)
 
+            if max_captures is not None and captures_sent >= max_captures:
+                break
 
-async def main_server(port: int, channels: list):
+    return sample_num
+
+
+async def main_server(port: int, channels: list, no_hardware: bool = False):
     """Start the WebSocket server."""
     global device
-    
-    # Connect device
-    try:
-        device = Hantek1008()
-        device.connect()
-        device.init()
-        LOG.info(f"Device connected: 8 channels, valid rates: {device.valid_roll_mode_sampling_rates()}")
-    except Exception as e:
-        LOG.error(f"Failed to connect device: {e}")
-        sys.exit(1)
-    
+
+    device = None
+    if no_hardware:
+        LOG.warning("No-hardware mode enabled; USB device connection disabled")
+    else:
+        try:
+            device = Hantek1008()
+            device.connect()
+            device.init()
+            LOG.info(f"Device connected: 8 channels, valid rates: {device.valid_roll_mode_sampling_rates()}")
+        except Exception as e:
+            LOG.error(f"Failed to connect device: {e}")
+            sys.exit(1)
+
     # Start WebSocket server
     async with websockets.serve(handle_client, "localhost", port):
         LOG.info(f"Scope server listening on ws://localhost:{port}")
@@ -274,14 +321,15 @@ async def main_server(port: int, channels: list):
             await asyncio.Future()  # run forever
         except KeyboardInterrupt:
             LOG.info("Shutting down...")
-            device.close()
-
+            if device is not None:
+                device.close()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Live oscilloscope WebSocket server")
     parser.add_argument("--port", type=int, default=8765, help="WebSocket port")
     parser.add_argument("--channels", type=int, nargs="+", default=[1,2,3,4], help="Channels to stream")
     parser.add_argument("-v", "--verbose", action="store_true", help="Debug logging")
+    parser.add_argument("--no-hardware", action="store_true", help="Disable USB device access (tests/dev)")
     
     args = parser.parse_args()
     
@@ -289,5 +337,10 @@ if __name__ == "__main__":
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s [%(name)s] %(levelname)s: %(message)s"
     )
-    
-    asyncio.run(main_server(args.port, args.channels))
+
+    env_no_hw = _truthy_env(os.getenv("HANTEK_NO_HW", "0"))
+    no_hardware = args.no_hardware or env_no_hw
+    if env_no_hw and not args.no_hardware:
+        LOG.info("No-hardware mode enabled via HANTEK_NO_HW environment variable")
+
+    asyncio.run(main_server(args.port, args.channels, no_hardware=no_hardware))

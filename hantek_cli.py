@@ -92,6 +92,27 @@ def cmd_connect(args: argparse.Namespace) -> None:
     print(f"  Vscales (V/div): {dev.get_vscales()}")
     print(f"  Valid rates   : {dev.valid_roll_mode_sampling_rates()} Sa/s")
     print(f"  Valid vscales : {dev.valid_vscale_factors()} V/div")
+
+    # Abbreviated sample rate self-test (5 seconds)
+    TEST_RATE = 440
+    TEST_DURATION = 5.0
+    print(f"\nSelf-test: measuring actual sample rate for {TEST_DURATION:.0f}s at {TEST_RATE} Sa/s…", end="", flush=True)
+    count = 0
+    t_start = time.monotonic()
+    try:
+        for _ in dev.request_samples_roll_mode_single_row(sampling_rate=TEST_RATE):
+            count += 1
+            if time.monotonic() - t_start >= TEST_DURATION:
+                break
+    except Exception:
+        pass
+    elapsed = time.monotonic() - t_start
+    measured = count / elapsed if elapsed > 0 else 0.0
+    deviation = (measured - TEST_RATE) / TEST_RATE * 100 if TEST_RATE > 0 else 0.0
+    sign = "+" if deviation >= 0 else ""
+    status = "PASS" if abs(deviation) <= 10 else ("WARN" if abs(deviation) <= 20 else "FAIL")
+    print(f" done.\nSelf-test: {measured:.1f} Sa/s measured  |  expected {TEST_RATE} Sa/s  |  {sign}{deviation:.1f}%  |  [{status}]")
+
     dev.close()
     print("OK — device closed.")
 
@@ -148,13 +169,16 @@ def cmd_info(args: argparse.Namespace) -> None:
     
     print("\n--- Performance Baseline ---")
     print("Roll Mode (all 8 channels, continuous streaming):")
-    print("  440 Sa/s  →  ~900 KB/s  →  ~60% USB utilization")
-    print("  220 Sa/s  →  ~450 KB/s  →  ~30% USB utilization")
-    print("  44 Sa/s   →  ~90 KB/s   →  ~6% USB utilization")
-    print("\nBurst Mode (triggered capture, 500 samples):")
-    print("  Capture time: ~1.1 seconds at 440 Sa/s")
-    print("  All 8 channels captured simultaneously")
-    print("  USB latency: ~2-5ms per command (typical)")
+    print("  USB loop: ping → 0xc7 poll → 0xc8 64-byte read, repeat")
+    print("  440 Sa/s × 8 ch × 2 B = 7.0 KB/s  →  0.5% of 1.5 MB/s USB cap")
+    print("  220 Sa/s × 8 ch × 2 B = 3.5 KB/s  →  0.2% of 1.5 MB/s USB cap")
+    print("  Poll round-trip latency (~2.5 ms) dominates throughput, not ADC speed")
+    print("  +9th mystery channel (const ~1742) adds ~11% bandwidth overhead")
+    print("\nBurst Mode (triggered, single-window capture):")
+    print("  Fast-fixed  (ns/div ≤ 100 µs, IDs 0x00-0x0F): up to ~2.4 MSa/s @ 1 ch")
+    print("  Slow-burst  (ns/div ≥ 200 µs, IDs 0x10-0x19): floor ~800 kSa/s (1250 ns/sample)")
+    print("  Buffer: 4000 shorts total; per channel = 4000 / active_channels")
+    print("  Trigger: edge-detect on any channel; pre-trigger depth configurable")
     
     print("\n--- Supported Modes ---")
     print("• Roll mode     : Continuous streaming at 1-440 Sa/s")
@@ -199,6 +223,24 @@ def cmd_roll(args: argparse.Namespace) -> None:
 # subcommand: burst
 # ---------------------------------------------------------------------------
 
+def _burst_stats(samples: list[int], zero_offset: float, vscale: float) -> dict:
+    """Compute per-channel statistics from a raw ADC burst frame."""
+    import math
+    n = len(samples)
+    mn, mx = min(samples), max(samples)
+    mean = sum(samples) / n
+    stdev = math.sqrt(sum((s - mean) ** 2 for s in samples) / n) if n > 1 else 0.0
+    # ADC counts → volts: (adc - zero_offset) / 204.8 * vscale
+    def to_v(adc: int) -> float:
+        return (adc - zero_offset) / 204.8 * vscale
+    return {
+        "n": n, "min": mn, "max": mx, "mean": mean, "stdev": stdev,
+        "vpp": to_v(mx) - to_v(mn),
+        "mean_v": to_v(mean),
+        "stdev_v": stdev / 204.8 * vscale,
+    }
+
+
 def cmd_burst(args: argparse.Namespace) -> None:
     """Triggered burst-mode captures printed to stdout."""
     channels = _channels_arg(args.channels)
@@ -213,10 +255,20 @@ def cmd_burst(args: argparse.Namespace) -> None:
         trigger_level=args.trigger_level,
     )
 
+    fast_fixed = args.ns_per_div <= 100_000
+    mode_label = "fast-fixed" if fast_fixed else "slow-burst"
+    us_per_div = args.ns_per_div / 1_000
     print(
-        f"Burst mode  {args.ns_per_div / 1_000:.0f} µs/div  "
-        f"trigger=CH{args.trigger_ch} {args.slope}  captures={args.captures}"
+        f"Burst mode  [{mode_label}]  {us_per_div:.0f} µs/div  "
+        f"trigger=CH{args.trigger_ch} {args.slope}@{args.trigger_level}  "
+        f"vscale={args.vscale} V/div  captures={args.captures}"
     )
+
+    zero_offsets = dev.get_zero_offsets()
+    vscale = args.vscale
+
+    # Accumulate per-channel running min/max/sum for cross-capture summary
+    acc: dict[int, dict] = {}
 
     for i in range(args.captures):
         try:
@@ -224,14 +276,43 @@ def cmd_burst(args: argparse.Namespace) -> None:
         except KeyboardInterrupt:
             print("\nStopped.")
             break
-        n = len(next(iter(frame.values())))
-        print(f"\nCapture {i + 1}: {n} samples/channel")
+
+        n_samples = len(next(iter(frame.values())))
+        print(f"\n── Capture {i + 1} / {args.captures}  ({n_samples} samples/channel) ──")
+        print(f"  {'CH':>4}  {'Samples':>7}  {'Min':>6}  {'Max':>6}  {'Avg':>7}  {'Stdev':>6}  {'Vpp':>7}  {'Mean V':>8}")
+        print(f"  {'':>4}  {'':>7}  {'(ADC)':>6}  {'(ADC)':>6}  {'(ADC)':>7}  {'(ADC)':>6}  {'(V)':>7}  {'(V)':>8}")
+        print("  " + "-" * 64)
+
         for ch_id in sorted(frame):
             s = frame[ch_id]
+            zo = (zero_offsets or {}).get(vscale, {})
+            zo_val = zo[ch_id] if isinstance(zo, dict) and ch_id in zo else 2048.0
+            st = _burst_stats(s, zo_val, vscale)
             print(
-                f"  CH{ch_id + 1}  min={min(s):4d}  max={max(s):4d}"
-                f"  avg={sum(s) / len(s):6.1f}"
+                f"  CH{ch_id + 1:>1}  {st['n']:>7d}  {st['min']:>6d}  {st['max']:>6d}  "
+                f"{st['mean']:>7.1f}  {st['stdev']:>6.1f}  {st['vpp']:>+7.4f}  {st['mean_v']:>+8.4f}"
             )
+
+            # Accumulate for summary
+            if ch_id not in acc:
+                acc[ch_id] = {"min": st["min"], "max": st["max"], "mean_sum": 0.0, "vpp_sum": 0.0, "n": 0}
+            acc[ch_id]["min"] = min(acc[ch_id]["min"], st["min"])
+            acc[ch_id]["max"] = max(acc[ch_id]["max"], st["max"])
+            acc[ch_id]["mean_sum"] += st["mean"]
+            acc[ch_id]["vpp_sum"] += st["vpp"]
+            acc[ch_id]["n"] += 1
+
+    # Cross-capture summary
+    if len(acc) > 0 and args.captures > 1:
+        print(f"\n── Summary over {args.captures} captures ──")
+        print(f"  {'CH':>4}  {'Min ever':>8}  {'Max ever':>8}  {'Avg mean':>9}  {'Avg Vpp':>8}")
+        print(f"  {'':>4}  {'(ADC)':>8}  {'(ADC)':>8}  {'(ADC)':>9}  {'(V)':>8}")
+        print("  " + "-" * 46)
+        for ch_id in sorted(acc):
+            a = acc[ch_id]
+            avg_mean = a["mean_sum"] / a["n"]
+            avg_vpp = a["vpp_sum"] / a["n"]
+            print(f"  CH{ch_id + 1:>1}  {a['min']:>8d}  {a['max']:>8d}  {avg_mean:>9.1f}  {avg_vpp:>+8.4f}")
 
     dev.close()
 
