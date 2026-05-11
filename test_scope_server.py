@@ -120,6 +120,54 @@ async def test_stream():
         return False
 
 
+async def test_trigger_stream():
+    """Test burst/trigger command flow using free-run for deterministic capture."""
+    LOG.info("TEST: Trigger/burst streaming...")
+    try:
+        async with websockets.connect("ws://localhost:8765", ping_interval=None) as ws:
+            await ws.recv()
+
+            await ws.send(json.dumps({
+                "type": "start_stream",
+                "mode": "burst",
+                "ns_per_div": 500000,
+                "vscale": 1.0,
+                "trigger_ch": 1,
+                "slope": "rising",
+                "trigger_level": 2048,
+                "free_run": True,
+            }))
+
+            saw_capture = False
+            sample_count = 0
+            for _ in range(12):
+                msg = await asyncio.wait_for(ws.recv(), timeout=5.0)
+                data = json.loads(msg)
+
+                if data.get("type") == "capture_started":
+                    saw_capture = True
+                    LOG.info(
+                        f"  ✓ Burst capture started: {data.get('frame_samples')} samples, trigger CH{data.get('trigger_ch')}"
+                    )
+                    continue
+
+                if data.get("type") == "samples":
+                    sample_count += 1
+                    if sample_count >= 3 and saw_capture:
+                        LOG.info(f"  ✓ Burst stream produced {sample_count} samples")
+                        return True
+
+                if data.get("type") == "error":
+                    LOG.error(f"  ✗ Burst stream error: {data.get('msg')}")
+                    return False
+
+            LOG.error("  ✗ Burst stream did not produce capture metadata and sample frames")
+            return False
+    except Exception as e:
+        LOG.error(f"  ✗ Trigger stream test failed: {e}")
+        return False
+
+
 async def test_invalid_command():
     """Test error handling for invalid commands."""
     LOG.info("TEST: Invalid command handling...")
@@ -173,6 +221,7 @@ async def main():
         test_websocket_connection,
         test_ping,
         test_stream,
+        test_trigger_stream,
         test_invalid_command,
     ]
     
@@ -181,7 +230,7 @@ async def main():
         try:
             result = await test_func()
             results.append(result)
-            LOG.info()
+            LOG.info("")
         except Exception as e:
             LOG.error(f"Test crashed: {e}\n")
             results.append(False)

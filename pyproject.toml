@@ -7,13 +7,13 @@ name = "awto-hantek-1008c"
 version = "0.1.0"
 description = "Unified driver and examples for the Hantek 1008C USB oscilloscope"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 authors = [{ name = "awto-au" }]
 keywords = ["hantek", "oscilloscope", "usb", "driver", "pyusb"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -24,6 +24,7 @@ dependencies = [
     "pyusb>=1.3.1",
     "overrides>=7.7.0",
     "websockets>=14.0",
+    "numpy>=1.24.0",
 ]
 
 [project.scripts]

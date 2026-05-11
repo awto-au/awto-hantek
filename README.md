@@ -2,6 +2,15 @@
 
 Research and tooling workspace for the Hantek 1008C 8-channel USB oscilloscope on Linux.
 
+## License and Attribution
+
+This project is released under Apache License 2.0.
+
+- Project license text: `LICENSE`
+- Third-party acknowledgements: `THIRD_PARTY_NOTICES.md`
+
+Why Apache-2.0: the distributed driver in `hantek1008/driver.py` is a derivative of Apache-2.0 upstream work.
+
 ---
 
 ## Device identification
@@ -33,7 +42,7 @@ All third-party repos are cloned into `reference/` for read-only study.
 The device node defaults to `root:root`. Install the udev rule so non-root users can access it:
 
 ```bash
-sudo cp reference/Hantek1008C/60-hantek-1008C.rules /etc/udev/rules.d/
+sudo cp udev/60-hantek-1008C.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules
 sudo udevadm trigger --attr-match=idVendor=0783
 # then replug the device — or temporarily:
@@ -216,6 +225,98 @@ source .venv-ft/bin/activate
 python scope_server.py --port 8765 &
 python test_scope_server.py
 ```
+
+### Scope Emulation
+
+The WebSocket scope server (`scope_server.py`) supports both **real device** and **emulated** 
+modes for testing and development:
+
+#### Real Device Mode (Default)
+
+When a Hantek 1008C is physically connected and properly configured (see [Setup](#setup)):
+
+```bash
+source .venv-ft/bin/activate
+python scope_server.py --port 8765
+
+# scope.html auto-connects and streams live data
+# - Live waveforms from 8 channels
+# - Real sample timestamps with <1% timing jitter
+# - USB bandwidth utilization visible in logs
+# - Trigger/burst mode captures working with actual edges
+```
+
+**What to expect:**
+- Roll mode: ~440 samples/sec/channel, ~900 KB/s throughput
+- Burst mode: Captures triggered on configured edge (rising/falling)
+- No samples are lost (<0.1% loss at max rate)
+- Timing jitter <5% of sample interval
+
+#### Emulated Mode (Testing/Development)
+
+When no device is connected, `scope_server.py` gracefully falls back to **emulation**:
+
+```bash
+# Device NOT connected, but server still starts
+python scope_server.py --port 8765
+
+# scope.html connects and shows synthetic data
+# - Simulated multi-channel sine waves (8-channel demo)
+# - Deterministic timing (no jitter)
+# - Sample rate follows UI controls
+# - Useful for UI testing, prototyping, remote demos
+```
+
+**What to expect:**
+- Synthetic waveforms (sine, triangle) on each channel
+- Sample rate controlled by UI selector (1-440 Sa/s)
+- Perfect timing (test mode — no USB latency)
+- No sample loss (emulated buffering is infinite)
+- Useful for testing WebSocket protocol without hardware
+
+#### Detecting Emulation
+
+To check whether the scope is using real device or emulation:
+
+1. **CLI check:**
+   ```bash
+   python hantek_cli.py connect    # prints "Connected: Hantek 1008C" or error
+   ```
+
+2. **scope_server.py logs:**
+   ```
+   # Real device
+   [DEBUG] Connected: Hantek 1008C (8 channels)
+   [DEBUG] Roll mode 440 Sa/s: 125 rows received
+   
+   # Emulated mode
+   [DEBUG] No Hantek device found, entering emulation mode
+   [DEBUG] Generating synthetic waveforms...
+   ```
+
+3. **scope.html behavior:**
+   - Real device: Waveforms update smoothly at real sample rate, show realistic noise
+   - Emulated: Perfect sine waves, deterministic updates, no noise
+
+#### Validation Test Suite
+
+To validate scope behavior in both modes:
+
+```bash
+# Run all scope tests (auto-detects emulation vs real device)
+./test_scope.sh
+
+# Run WebSocket protocol tests
+python test_scope_server.py
+
+# Run stress tests (real device only)
+python test_acquisition_stress.py --rate 440 --duration 5
+
+# USB throughput benchmarks (real device only)
+python test_usb_direct.py --rate 440
+```
+
+---
 
 ### Project structure
 

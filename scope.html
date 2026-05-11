@@ -3,211 +3,465 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hantek 1008C Live Scope</title>
+    <title>Hantek 1008C Flash Scope Demo</title>
     <style>
+        :root {
+            --bg-0: #0a0c10;
+            --bg-1: #13171c;
+            --panel: rgba(23, 27, 33, 0.9);
+            --panel-border: #2e353d;
+            --text: #e6e8ea;
+            --text-dim: #9aa2ab;
+            --accent: #7fd3bc;
+            --ok: #13c27a;
+            --bad: #ff5f72;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
-            background: #1e1e1e;
-            color: #e0e0e0;
-            font-family: 'Courier New', monospace;
-            padding: 10px;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+            background:
+                radial-gradient(circle at 18% 12%, rgba(127, 211, 188, 0.14), transparent 36%),
+                radial-gradient(circle at 78% 8%, rgba(255, 184, 108, 0.1), transparent 28%),
+                linear-gradient(135deg, var(--bg-0), var(--bg-1));
+            padding: 0;
         }
-        
+
         .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-        
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
+            width: 100vw;
+            height: 100vh;
             padding: 10px;
-            background: #2d2d2d;
-            border-radius: 4px;
+            margin: 0;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto auto;
+            gap: 10px;
         }
-        
-        .title {
-            font-size: 18px;
-            font-weight: bold;
+
+        .controls,
+        .legend,
+        .info-box {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 3px;
+            backdrop-filter: blur(2px);
         }
-        
+
         .status {
             font-size: 12px;
-            padding: 4px 8px;
-            border-radius: 3px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 5px 9px;
+            border-radius: 2px;
+            text-transform: uppercase;
         }
-        
+
         .status.connected {
-            background: #4caf50;
-            color: #fff;
+            background: rgba(19, 194, 122, 0.2);
+            color: #92ffd2;
+            border: 1px solid rgba(19, 194, 122, 0.5);
         }
-        
+
         .status.disconnected {
-            background: #f44336;
-            color: #fff;
+            background: rgba(255, 95, 114, 0.16);
+            color: #ffc3cb;
+            border: 1px solid rgba(255, 95, 114, 0.45);
         }
-        
+
         .controls {
             display: flex;
-            gap: 10px;
-            margin-bottom: 10px;
-            padding: 10px;
-            background: #2d2d2d;
-            border-radius: 4px;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            padding: 8px;
         }
-        
-        button {
-            padding: 8px 16px;
-            background: #0d47a1;
-            color: white;
-            border: none;
-            border-radius: 3px;
-            cursor: pointer;
+
+        .control-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding-right: 10px;
+            margin-right: 8px;
+            border-right: 1px solid #353d46;
+        }
+
+        .control-group:last-child {
+            border-right: none;
+            margin-right: 0;
+            padding-right: 0;
+        }
+
+        .status-inline {
+            margin-left: auto;
+        }
+
+        button,
+        select,
+        input[type="range"] {
             font-family: inherit;
             font-size: 12px;
         }
-        
-        button:hover {
-            background: #1565c0;
+
+        button {
+            padding: 7px 12px;
+            background: #2b323a;
+            color: #fff;
+            border: 1px solid #596571;
+            border-radius: 2px;
+            cursor: pointer;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
         }
-        
+
+        button:hover {
+            background: #343d47;
+        }
+
+        button:active {
+            background: #252b32;
+        }
+
         button:disabled {
-            background: #666;
+            opacity: 0.55;
             cursor: not-allowed;
         }
-        
+
+        select {
+            padding: 7px;
+            background: #1f252c;
+            color: #e1e5ea;
+            border: 1px solid #444f5a;
+            border-radius: 2px;
+        }
+
+        .switch-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #cdd3da;
+            font-size: 12px;
+            padding: 4px 7px;
+            border-radius: 2px;
+            border: 1px solid #3d4751;
+            background: rgba(24, 29, 35, 0.9);
+        }
+
         .scope-view {
             display: grid;
-            grid-template-columns: 80px 1fr;
+            grid-template-columns: 96px 1fr;
             gap: 10px;
-            margin-bottom: 10px;
+            min-height: 0;
         }
-        
+
         .legend {
-            background: #2d2d2d;
-            padding: 10px;
-            border-radius: 4px;
+            padding: 8px;
             font-size: 11px;
             overflow-y: auto;
-            max-height: 500px;
+            max-height: none;
+            min-height: 0;
         }
-        
+
         .legend-item {
             display: flex;
             align-items: center;
             gap: 6px;
             margin-bottom: 6px;
-            padding: 4px;
+            padding: 6px;
             border-radius: 2px;
             cursor: pointer;
+            border: 1px solid transparent;
+            transition: 120ms ease;
         }
-        
+
         .legend-item:hover {
-            background: #3d3d3d;
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.16);
         }
-        
+
+        .legend-item.on {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        .legend-item.preview {
+            border-color: rgba(140, 210, 190, 0.65);
+            box-shadow: inset 0 0 0 1px rgba(140, 210, 190, 0.4);
+        }
+
+        .legend-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .legend-name {
+            font-weight: 700;
+            color: #dbe1e8;
+            line-height: 1.1;
+        }
+
+        .legend-readout {
+            color: #9ca7b2;
+            font-size: 10px;
+            line-height: 1.1;
+            margin-top: 2px;
+        }
+
         .legend-color {
             width: 16px;
             height: 16px;
             border-radius: 2px;
+            box-shadow: 0 0 12px currentColor;
         }
-        
+
+        .scope-shell {
+            position: relative;
+            border: 1px solid #3a434c;
+            border-radius: 2px;
+            overflow: hidden;
+            background: #0b0f14;
+            min-height: 0;
+            height: 100%;
+        }
+
         canvas {
-            border: 1px solid #444;
-            background: #0a0a0a;
             display: block;
             width: 100%;
-            height: 500px;
+            height: 100%;
+            background: #02060b;
         }
-        
+
         .info {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
-            margin-top: 10px;
         }
-        
-        .info-box {
-            background: #2d2d2d;
+
+        .feature-panels {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        .feature-box {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 3px;
             padding: 10px;
-            border-radius: 4px;
+        }
+
+        .feature-box h3 {
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #c9d0d8;
+        }
+
+        .feature-list {
+            display: grid;
+            gap: 6px;
             font-size: 12px;
         }
-        
-        .info-box h3 {
-            margin-bottom: 6px;
-            font-size: 13px;
-            color: #90caf9;
+
+        .feature-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1px solid #39414a;
+            background: rgba(18, 22, 28, 0.84);
+            border-radius: 2px;
+            padding: 6px 8px;
         }
-        
+
+        .feature-row .k {
+            color: var(--text-dim);
+        }
+
+        .feature-row .v {
+            color: #d9dde2;
+            text-align: right;
+            font-weight: 700;
+        }
+
+        .feature-row.placeholder .v {
+            opacity: 0.7;
+            font-weight: 600;
+            font-style: italic;
+        }
+
+        .info-box {
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .info-box h3 {
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #c9d0d8;
+        }
+
+        .live-channel-display {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 3px;
+            backdrop-filter: blur(2px);
+            padding: 10px;
+            margin-top: 10px;
+        }
+
+        .live-channel-display table tr {
+            border-bottom: 1px solid rgba(61, 71, 81, 0.5);
+        }
+
+        .live-channel-display table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .live-channel-display table td {
+            padding: 5px 6px;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
         .info-line {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
+            gap: 8px;
         }
-        
+
         .label {
-            color: #90caf9;
+            color: var(--text-dim);
         }
-        
+
         .value {
             color: #fff;
-            font-weight: bold;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        @media (max-width: 900px) {
+            .scope-view {
+                grid-template-columns: 1fr;
+            }
+
+            .legend {
+                max-height: none;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 6px;
+            }
+
+            .info {
+                grid-template-columns: 1fr;
+            }
+
+            .feature-panels {
+                grid-template-columns: 1fr;
+            }
+
+            canvas {
+                min-height: 260px;
+            }
+
+            .status-inline {
+                margin-left: 0;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <div class="title">Hantek 1008C Live Oscilloscope</div>
-            <div class="status disconnected" id="status">Disconnected</div>
-        </div>
-        
         <div class="controls">
-            <button id="connectBtn" onclick="connect()">Connect</button>
-            <button id="startBtn" onclick="startStream()" disabled>Start</button>
-            <button id="pauseBtn" onclick="pauseStream()" disabled>Pause</button>
-            <button id="resetBtn" onclick="resetDisplay()" disabled>Reset</button>
-            
-            <select id="rateSelect" style="padding: 8px; background: #333; color: #fff; border: 1px solid #555; border-radius: 3px;">
-                <option>Rate (Sa/s)</option>
-                <option value="440">440</option>
-                <option value="220">220</option>
-                <option value="88">88</option>
-                <option value="44">44</option>
-                <option value="22">22</option>
-            </select>
+            <div class="control-group">
+                <button id="connectBtn" onclick="connect()">Connect</button>
+                <button id="startBtn" onclick="startStream()" disabled>Run</button>
+                <button id="pauseBtn" onclick="pauseStream()" disabled>Stop</button>
+                <button id="resetBtn" onclick="resetDisplay()" disabled>Clear</button>
+            </div>
+
+            <div class="control-group">
+                <select id="rateSelect">
+                    <option>Rate (Sa/s)</option>
+                    <option value="440">440</option>
+                    <option value="220">220</option>
+                    <option value="88">88</option>
+                    <option value="44">44</option>
+                    <option value="22">22</option>
+                </select>
+                <select id="modeSelect" onchange="syncTriggerControls()">
+                    <option value="roll">Roll</option>
+                    <option value="burst">Burst Trigger</option>
+                </select>
+                <select id="nsPerDivSelect" disabled>
+                    <option value="200000">200 us/div</option>
+                    <option value="500000" selected>500 us/div</option>
+                    <option value="1000000">1 ms/div</option>
+                    <option value="2000000">2 ms/div</option>
+                    <option value="5000000">5 ms/div</option>
+                </select>
+                <select id="triggerChSelect" disabled>
+                    <option value="1">Trig CH1</option>
+                    <option value="2">Trig CH2</option>
+                    <option value="3">Trig CH3</option>
+                    <option value="4">Trig CH4</option>
+                    <option value="5">Trig CH5</option>
+                    <option value="6">Trig CH6</option>
+                    <option value="7">Trig CH7</option>
+                    <option value="8">Trig CH8</option>
+                </select>
+                <select id="triggerSlopeSelect" disabled>
+                    <option value="rising">Rising</option>
+                    <option value="falling">Falling</option>
+                </select>
+                <label class="switch-wrap"><input id="freeRunCheckbox" type="checkbox" checked> Auto</label>
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+                    <label style="white-space: nowrap; font-size: 11px; color: #9aa2ab;">Level:</label>
+                    <input id="triggerLevelSlider" type="range" min="0" max="4095" value="2048" disabled 
+                        style="flex: 0 1 120px; height: 24px; cursor: pointer;" />
+                    <span id="triggerLevelDisplay" style="white-space: nowrap; font-size: 11px; color: #7fd3bc; font-weight: 500; min-width: 70px;" title="ADC value and estimated voltage">2048 (0.0V)</span>
+                </div>
+            </div>
+
+            <div class="status disconnected status-inline" id="status">Disconnected</div>
         </div>
-        
+
         <div class="scope-view">
             <div class="legend" id="legend"></div>
-            <canvas id="scopeCanvas"></canvas>
+            <div class="scope-shell">
+                <canvas id="scopeCanvas"></canvas>
+            </div>
         </div>
-        
+
         <div class="info">
             <div class="info-box">
                 <h3>Device Info</h3>
                 <div class="info-line">
                     <span class="label">Channels:</span>
-                    <span class="value" id="infoChannels">—</span>
+                    <span class="value" id="infoChannels">-</span>
                 </div>
                 <div class="info-line">
                     <span class="label">Sampling Rate:</span>
-                    <span class="value" id="infoRate">—</span>
+                    <span class="value" id="infoRate">-</span>
                 </div>
                 <div class="info-line">
                     <span class="label">V/div:</span>
-                    <span class="value" id="infoVdiv">—</span>
+                    <span class="value" id="infoVdiv">-</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Supported Rates:</span>
+                    <span class="value" id="infoValidRates">-</span>
                 </div>
             </div>
-            
+
             <div class="info-box">
                 <h3>Display</h3>
                 <div class="info-line">
@@ -222,257 +476,687 @@
                     <span class="label">FPS:</span>
                     <span class="value" id="infoFps">0</span>
                 </div>
+                <div class="info-line">
+                    <span class="label">Hover CH:</span>
+                    <span class="value" id="infoHover">Hover over CH button for details</span>
+                </div>
             </div>
+        </div>
+
+        <div class="feature-panels">
+            <div class="feature-box">
+                <h3>Supported Now</h3>
+                <div class="feature-list">
+                    <div class="feature-row">
+                        <span class="k">Live Stream</span>
+                        <span class="v">WebSocket JSON sample feed</span>
+                    </div>
+                    <div class="feature-row">
+                        <span class="k">Channel View</span>
+                        <span class="v">8 channels, toggle visibility</span>
+                    </div>
+                    <div class="feature-row">
+                        <span class="k">Rate Control</span>
+                        <span class="v" id="supportRates">22 to 440 Sa/s (UI preset)</span>
+                    </div>
+                    <div class="feature-row">
+                        <span class="k">Vertical Scales</span>
+                        <span class="v" id="supportVscales">0.02, 0.125, 1.0 V/div</span>
+                    </div>
+                    <div class="feature-row">
+                        <span class="k">Diagnostics</span>
+                        <span class="v">CLI + JSON channel diagnostics</span>
+                    </div>
+                    <div class="feature-row">
+                        <span class="k">Trigger Mode</span>
+                        <span class="v">Roll + burst trigger over WebSocket</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feature-box">
+                <h3>Placeholders (Partially Unimplemented)</h3>
+                <div class="feature-list">
+                    <div class="feature-row placeholder">
+                        <span class="k">Advanced Triggers</span>
+                        <span class="v">Edge menu live, pulse-width and runt later</span>
+                    </div>
+                    <div class="feature-row placeholder">
+                        <span class="k">Measurements</span>
+                        <span class="v">Freq, duty, RMS, rise/fall</span>
+                    </div>
+                    <div class="feature-row placeholder">
+                        <span class="k">Math / FFT</span>
+                        <span class="v">CH1±CH2, spectrum pane</span>
+                    </div>
+                    <div class="feature-row placeholder">
+                        <span class="k">Persistence</span>
+                        <span class="v">Infinite/off/variable</span>
+                    </div>
+                    <div class="feature-row placeholder">
+                        <span class="k">Save/Recall</span>
+                        <span class="v">Screenshot + setup profiles</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="live-channel-display">
+            <h3 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: #9aa2ab;">Channel Settings</h3>
+            <table style="width: 100%; font-size: 11px; color: #dbe1e8; font-family: 'IBM Plex Mono', monospace; border-collapse: collapse; line-height: 1.4; table-layout: auto;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #3d4751; color: #9aa2ab;">
+                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">CH</th>
+                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Status</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Value</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Vpp</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">V/div</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Offset</th>
+                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Trigger</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">T/div</th>
+                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Probe</th>
+                    </tr>
+                </thead>
+                <tbody id="liveChannelTableBody" style="font-size: 11px;">
+                </tbody>
+            </table>
         </div>
     </div>
 
     <script>
         const colors = [
-            '#ff6b6b', '#4ecdc4', '#45b7d1', '#ffa07a',
-            '#98d8c8', '#f7dc6f', '#bb8fce', '#85c1e2'
+            "#ff6b6b", "#4ecdc4", "#45b7d1", "#ffa07a",
+            "#98d8c8", "#f7dc6f", "#bb8fce", "#85c1e2",
         ];
-        
+
+        const HISTORY_SIZE = 700;
+
         let ws = null;
         let canvas = null;
         let ctx = null;
         let isStreaming = false;
         let isPaused = false;
-        let selectedChannels = new Set([0, 1, 2, 3]);
+        let selectedChannels = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
         let samples = {};
-        let lastTimestamp = Date.now();
+        let lastFpsTime = performance.now();
         let frameCount = 0;
-        let fps = 0;
-        
-        const HISTORY_SIZE = 500; // number of samples to keep in history
-        
-        function initCanvas() {
-            canvas = document.getElementById('scopeCanvas');
-            ctx = canvas.getContext('2d');
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
+        let animationHandle = null;
+        let scanPhase = 0;
+        let drawPulse = 0;
+        let sampleCount = 0;
+        let channelLiveValues = Array(8).fill(null);
+        let streamWatchdog = null;
+        let autoConnectTimer = null;
+        let connectInProgress = false;
+        let hoveredChannel = null;
+
+        function syncTriggerControls() {
+            const burst = document.getElementById("modeSelect").value === "burst";
+            document.getElementById("rateSelect").disabled = isStreaming || burst;
+            document.getElementById("nsPerDivSelect").disabled = !burst || isStreaming;
+            document.getElementById("triggerChSelect").disabled = !burst || isStreaming;
+            document.getElementById("triggerSlopeSelect").disabled = !burst || isStreaming;
+            document.getElementById("freeRunCheckbox").disabled = !burst || isStreaming;
+            document.getElementById("triggerLevelSlider").disabled = !burst || isStreaming;
         }
-        
+
+        function updateTriggerLevelDisplay() {
+            const slider = document.getElementById("triggerLevelSlider");
+            const display = document.getElementById("triggerLevelDisplay");
+            if (!slider || !display) return;
+            
+            const adcValue = parseInt(slider.value, 10);
+            // Estimate voltage: assume 0 ADC = -2.5V, 4095 ADC = +2.5V (12-bit centered)
+            const voltage = (adcValue / 4095) * 5.0 - 2.5;
+            display.textContent = `${adcValue} (${voltage.toFixed(2)}V)`;
+        }
+
+        function streamPayload() {
+            const mode = document.getElementById("modeSelect").value;
+            const payload = {
+                type: "start_stream",
+                mode,
+                channels: Array.from(selectedChannels).sort((a, b) => a - b).map((ch) => ch + 1),
+            };
+
+            if (mode === "burst") {
+                payload.ns_per_div = parseInt(document.getElementById("nsPerDivSelect").value, 10) || 500000;
+                payload.vscale = 1.0;
+                payload.trigger_ch = parseInt(document.getElementById("triggerChSelect").value, 10) || 1;
+                payload.slope = document.getElementById("triggerSlopeSelect").value || "rising";
+                payload.trigger_level = parseInt(document.getElementById("triggerLevelSlider").value, 10) || 2048;
+                payload.free_run = document.getElementById("freeRunCheckbox").checked;
+            } else {
+                payload.rate = parseFloat(document.getElementById("rateSelect").value) || 440;
+            }
+
+            return payload;
+        }
+
+        function updateBurstNsPerDivs(options) {
+            const select = document.getElementById("nsPerDivSelect");
+            if (!select || !options?.length) return;
+
+            const preferred = [200000, 500000, 1000000, 2000000, 5000000, 10000000];
+            const supported = preferred.filter((value) => options.includes(value));
+            if (!supported.length) return;
+
+            const current = parseInt(select.value, 10) || 500000;
+            select.innerHTML = "";
+            for (const value of supported) {
+                const option = document.createElement("option");
+                option.value = String(value);
+                option.textContent = value >= 1000000 ? `${value / 1000000} ms/div` : `${value / 1000} us/div`;
+                if (value === current || (!select.options.length && value === 500000)) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            }
+        }
+
+        function initCanvas() {
+            canvas = document.getElementById("scopeCanvas");
+            ctx = canvas.getContext("2d");
+
+            resizeCanvas();
+            updateLegend();
+            window.addEventListener("resize", resizeCanvas);
+            animationLoop();
+        }
+
         function resizeCanvas() {
             canvas.width = canvas.offsetWidth;
             canvas.height = canvas.offsetHeight;
-            drawGrid();
+            drawBase(0, true);
         }
-        
+
         function updateLegend() {
-            const legend = document.getElementById('legend');
-            legend.innerHTML = '';
+            const legend = document.getElementById("legend");
+            legend.innerHTML = "";
+
             for (let ch = 0; ch < 8; ch++) {
-                const item = document.createElement('div');
-                item.className = 'legend-item';
+                const item = document.createElement("div");
+                item.className = "legend-item";
                 if (selectedChannels.has(ch)) {
-                    item.style.background = 'rgba(255,255,255,0.1)';
+                    item.classList.add("on");
                 }
-                
-                const color = document.createElement('div');
-                color.className = 'legend-color';
+
+                const color = document.createElement("div");
+                color.className = "legend-color";
                 color.style.background = colors[ch];
-                
-                const label = document.createElement('span');
+                color.style.color = colors[ch];
+
+                const text = document.createElement("div");
+                text.className = "legend-text";
+
+                const label = document.createElement("span");
+                label.className = "legend-name";
                 label.textContent = `CH ${ch + 1}`;
-                
+
+                const readout = document.createElement("span");
+                readout.className = "legend-readout";
+                readout.textContent = channelSummary(ch);
+
+                text.appendChild(label);
+                text.appendChild(readout);
+
                 item.appendChild(color);
-                item.appendChild(label);
+                item.appendChild(text);
                 item.onclick = () => toggleChannel(ch);
+                item.onmouseenter = () => {
+                    hoveredChannel = ch;
+                    updateHoverReadout(ch);
+                };
+                item.onmouseleave = () => {
+                    hoveredChannel = null;
+                    updateHoverReadout(null);
+                };
                 legend.appendChild(item);
             }
         }
-        
+
+        function channelSummary(ch) {
+            const arr = samples[ch] || [];
+            const live = channelLiveValues[ch];
+            if (arr.length < 2) {
+                return live == null ? "no data" : `${live.toFixed(3)} V`;
+            }
+            const tail = arr.slice(-60);
+            const min = Math.min(...tail);
+            const max = Math.max(...tail);
+            const p2p = max - min;
+            const last = tail[tail.length - 1];
+            return `${last.toFixed(3)} V | Vpp ${p2p.toFixed(3)} V`;
+        }
+
+        function updateHoverReadout(ch) {
+            const el = document.getElementById("infoHover");
+            if (ch == null) {
+                el.textContent = "Hover over CH button for details";
+                return;
+            }
+
+            const arr = samples[ch] || [];
+            if (arr.length < 2) {
+                const live = channelLiveValues[ch];
+                el.textContent = live == null ? `CH${ch + 1}: no data yet` : `CH${ch + 1}: ${live.toFixed(3)} V`;
+                return;
+            }
+
+            const tail = arr.slice(-120);
+            const min = Math.min(...tail);
+            const max = Math.max(...tail);
+            const p2p = max - min;
+            const mean = tail.reduce((a, b) => a + b, 0) / tail.length;
+            const last = tail[tail.length - 1];
+            el.textContent = `CH${ch + 1}: ${last.toFixed(3)} V | avg ${mean.toFixed(3)} V | Vpp ${p2p.toFixed(3)} V`;
+        }
+
+        function updateLiveChannelTable() {
+            const el = document.getElementById("liveChannelTableBody");
+            if (!el) return;
+            el.innerHTML = "";
+            
+            for (let ch = 0; ch < 8; ch++) {
+                const arr = samples[ch] || [];
+                let value = "—";
+                let p2p = "—";
+                
+                if (arr.length >= 2) {
+                    const tail = arr.slice(-60);
+                    const last = tail[tail.length - 1];
+                    value = `${last.toFixed(3)}V`;
+                    
+                    const min = Math.min(...tail);
+                    const max = Math.max(...tail);
+                    p2p = `${(max - min).toFixed(3)}V`;
+                } else {
+                    const live = channelLiveValues[ch];
+                    if (live != null) {
+                        value = `${live.toFixed(3)}V`;
+                    }
+                }
+                
+                const status = selectedChannels.has(ch) ? "ON" : "OFF";
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td style="text-align: left; padding: 5px 6px; color: ${colors[ch]}; font-weight: 700;"><b>CH${ch + 1}</b></td>
+                    <td style="text-align: left; padding: 5px 6px;">${status}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${value}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${p2p}</td>
+                    <td style="text-align: right; padding: 5px 6px;">1.00V/div</td>
+                    <td style="text-align: right; padding: 5px 6px;">0.000V</td>
+                    <td style="text-align: left; padding: 5px 6px;">None</td>
+                    <td style="text-align: right; padding: 5px 6px;">—</td>
+                    <td style="text-align: left; padding: 5px 6px;">—</td>
+                `;
+                el.appendChild(row);
+            }
+        }
+
         function toggleChannel(ch) {
             if (selectedChannels.has(ch)) {
                 selectedChannels.delete(ch);
             } else {
                 selectedChannels.add(ch);
             }
+            drawPulse = 1;
             updateLegend();
-            drawGrid();
+            updateLiveChannelTable();
         }
-        
-        function drawGrid() {
+
+        function drawBase(ts, forceClear = false) {
             const w = canvas.width;
             const h = canvas.height;
-            const gridSpacing = 50;
-            
-            ctx.fillStyle = '#0a0a0a';
+            const grid = 54;
+
+            ctx.fillStyle = "#0a0d12";
             ctx.fillRect(0, 0, w, h);
-            
-            // Grid lines
-            ctx.strokeStyle = '#2a2a2a';
+
+            ctx.save();
+            ctx.globalAlpha = 0.35;
+            ctx.strokeStyle = "#2e3842";
             ctx.lineWidth = 1;
-            
-            for (let x = 0; x < w; x += gridSpacing) {
+
+            for (let x = 0; x <= w; x += grid) {
                 ctx.beginPath();
                 ctx.moveTo(x, 0);
                 ctx.lineTo(x, h);
                 ctx.stroke();
             }
-            
-            for (let y = 0; y < h; y += gridSpacing) {
+
+            for (let y = 0; y <= h; y += grid) {
                 ctx.beginPath();
                 ctx.moveTo(0, y);
                 ctx.lineTo(w, y);
                 ctx.stroke();
             }
-            
-            // Center line (0V reference)
-            ctx.strokeStyle = '#444';
-            ctx.lineWidth = 1;
-            const centerY = h / 2;
+
+            ctx.restore();
+
+            ctx.strokeStyle = "rgba(170, 180, 190, 0.45)";
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.moveTo(0, centerY);
-            ctx.lineTo(w, centerY);
+            ctx.moveTo(0, h / 2);
+            ctx.lineTo(w, h / 2);
             ctx.stroke();
         }
-        
-        function drawWaveforms() {
-            drawGrid();
-            
+
+        function drawWaveforms(ts) {
             const w = canvas.width;
             const h = canvas.height;
             const centerY = h / 2;
-            const pixelPerVolt = (h / 2) / 5; // ±5V range
-            
+            const pixelPerVolt = (h / 2) / 5;
+
+            drawBase(ts);
+
             for (const ch of selectedChannels) {
-                if (!samples[ch] || samples[ch].length === 0) continue;
-                
-                ctx.strokeStyle = colors[ch];
-                ctx.lineWidth = 1.5;
+                if (!samples[ch] || samples[ch].length < 2) {
+                    continue;
+                }
+
                 ctx.beginPath();
-                
-                const chSamples = samples[ch];
-                const pixelsPerSample = w / HISTORY_SIZE;
-                
-                for (let i = 0; i < chSamples.length; i++) {
-                    const v = chSamples[i];
+                const wave = samples[ch];
+                const n = wave.length;
+                for (let i = 0; i < n; i++) {
                     const x = (i / HISTORY_SIZE) * w;
-                    const y = centerY - (v * pixelPerVolt);
-                    
+                    const y = centerY - (wave[i] * pixelPerVolt);
                     if (i === 0) {
                         ctx.moveTo(x, y);
                     } else {
                         ctx.lineTo(x, y);
                     }
                 }
-                
+
+                ctx.shadowBlur = 0;
+                ctx.lineWidth = 1.3;
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1.0;
+
+                ctx.strokeStyle = colors[ch];
                 ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1.0;
             }
-            
-            // Update FPS
-            frameCount++;
-            const now = Date.now();
-            if (now - lastTimestamp >= 1000) {
-                fps = frameCount;
-                frameCount = 0;
-                lastTimestamp = now;
-                document.getElementById('infoFps').textContent = fps;
+
+            if (drawPulse > 0.01) {
+                const r = Math.min(w, h) * 0.5;
+                ctx.strokeStyle = `rgba(170, 220, 205, ${drawPulse * 0.25})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(w * 0.5, h * 0.5, r * (1.05 - drawPulse * 0.5), 0, Math.PI * 2);
+                ctx.stroke();
+                drawPulse *= 0.9;
             }
         }
-        
-        function connect() {
-            const wsUrl = `ws://${window.location.hostname}:8765`;
-            console.log(`Connecting to ${wsUrl}`);
-            
+
+        function animationLoop(ts = 0) {
+            drawWaveforms(ts);
+
+            frameCount += 1;
+            const now = performance.now();
+            if (now - lastFpsTime >= 1000) {
+                document.getElementById("infoFps").textContent = frameCount;
+                frameCount = 0;
+                lastFpsTime = now;
+            }
+
+            updateLiveChannelTable();
+
+            scanPhase += 1;
+            animationHandle = requestAnimationFrame(animationLoop);
+        }
+
+        function ensureAutoConnectLoop() {
+            if (autoConnectTimer) {
+                return;
+            }
+            autoConnectTimer = setInterval(() => {
+                if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                    return;
+                }
+                connect(true);
+            }, 200);
+        }
+
+        function stopAutoConnectLoop() {
+            if (autoConnectTimer) {
+                clearInterval(autoConnectTimer);
+                autoConnectTimer = null;
+            }
+        }
+
+        function connect(fromAuto = false) {
+            if (connectInProgress) {
+                return;
+            }
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
+
+            connectInProgress = true;
+            const host = window.location.hostname || "localhost";
+            const wsUrl = `ws://${host}:8765`;
+            if (fromAuto) {
+                document.getElementById("infoStatus").textContent = "Searching for scope...";
+            }
             ws = new WebSocket(wsUrl);
-            
+
             ws.onopen = () => {
-                console.log('Connected to scope server');
-                document.getElementById('status').textContent = 'Connected';
-                document.getElementById('status').classList.remove('disconnected');
-                document.getElementById('status').classList.add('connected');
-                document.getElementById('connectBtn').disabled = true;
-                document.getElementById('startBtn').disabled = false;
-                
-                // Initialize samples storage
+                connectInProgress = false;
+                stopAutoConnectLoop();
+                document.getElementById("status").textContent = "Connected";
+                document.getElementById("status").classList.remove("disconnected");
+                document.getElementById("status").classList.add("connected");
+                document.getElementById("connectBtn").disabled = true;
+                document.getElementById("startBtn").disabled = false;
+                document.getElementById("resetBtn").disabled = false;
+                document.getElementById("infoStatus").textContent = "Connected";
+
                 for (let ch = 0; ch < 8; ch++) {
                     samples[ch] = [];
                 }
+                channelLiveValues = Array(8).fill(null);
+                drawPulse = 1;
                 updateLegend();
+                syncTriggerControls();
+
+                // Auto-run once connected so signal appears without extra clicks.
+                if (!isStreaming) {
+                    startStream();
+                }
             };
-            
+
             ws.onmessage = (event) => {
                 const msg = JSON.parse(event.data);
-                
-                if (msg.type === 'device_info') {
-                    document.getElementById('infoChannels').textContent = msg.channels;
-                    document.getElementById('infoVdiv').textContent = msg.vscales.map(v => v.toFixed(2)).join(', ');
+                if (msg.type === "device_info") {
+                    document.getElementById("infoChannels").textContent = msg.channels;
+                    document.getElementById("infoVdiv").textContent = msg.vscales.map((v) => v.toFixed(2)).join(", ");
+                    if (msg.valid_rates?.length) {
+                        document.getElementById("infoValidRates").textContent = `${Math.min(...msg.valid_rates)} to ${Math.max(...msg.valid_rates)} Sa/s`;
+                        document.getElementById("supportRates").textContent = msg.valid_rates.join(", ");
+                    }
+                    if (msg.valid_ns_per_divs?.length) {
+                        updateBurstNsPerDivs(msg.valid_ns_per_divs);
+                    }
+                    if (msg.valid_vscales?.length) {
+                        document.getElementById("supportVscales").textContent = msg.valid_vscales.join(", ") + " V/div";
+                    }
                 }
-                
-                if (msg.type === 'samples' && isStreaming && !isPaused) {
-                    // Store samples
+
+                if (msg.type === "stream_started") {
+                    document.getElementById("infoStatus").textContent = msg.mode === "burst" ? "Burst armed" : "Streaming";
+                }
+
+                if (msg.type === "capture_started") {
+                    const triggerMode = msg.free_run ? "Auto" : `Trig CH${msg.trigger_ch} ${msg.slope}`;
+                    document.getElementById("infoStatus").textContent = `${triggerMode} • ${msg.frame_samples} samples`;
+                }
+
+                if (msg.type === "stopped") {
+                    document.getElementById("infoStatus").textContent = "Stopped";
+                }
+
+                if (msg.type === "error") {
+                    document.getElementById("infoStatus").textContent = msg.msg || "Stream error";
+                }
+
+                if (msg.type === "samples" && isStreaming && !isPaused) {
                     for (const chStr in msg.channels) {
-                        const ch = parseInt(chStr);
-                        if (!samples[ch]) samples[ch] = [];
-                        samples[ch].push(msg.channels[chStr]);
-                        
-                        // Keep only last N samples
+                        const ch = parseInt(chStr, 10);
+                        const val = Number(msg.channels[chStr]);
+                        channelLiveValues[ch] = val;
+                        if (!samples[ch]) {
+                            samples[ch] = [];
+                        }
+
+                        samples[ch].push(val);
                         if (samples[ch].length > HISTORY_SIZE) {
                             samples[ch].shift();
                         }
                     }
-                    
-                    document.getElementById('infoSamples').textContent = msg.sample_num;
-                    drawWaveforms();
+
+                    sampleCount = msg.sample_num;
+                    document.getElementById("infoSamples").textContent = sampleCount;
+                    document.getElementById("infoStatus").textContent = "Streaming";
+                    if (hoveredChannel !== null) {
+                        updateHoverReadout(hoveredChannel);
+                    }
+                    if (sampleCount % 8 === 0) {
+                        updateLegend();
+                        updateLiveChannelTable();
+                    }
                 }
             };
-            
-            ws.onerror = (error) => {
-                console.error('WebSocket error:', error);
-                document.getElementById('infoStatus').textContent = 'Connection Error';
+
+            ws.onerror = () => {
+                connectInProgress = false;
+                document.getElementById("infoStatus").textContent = "Waiting for scope...";
+                ensureAutoConnectLoop();
             };
-            
+
             ws.onclose = () => {
-                console.log('Disconnected from scope server');
-                document.getElementById('status').textContent = 'Disconnected';
-                document.getElementById('status').classList.add('disconnected');
-                document.getElementById('status').classList.remove('connected');
-                document.getElementById('connectBtn').disabled = false;
-                document.getElementById('startBtn').disabled = true;
-                document.getElementById('pauseBtn').disabled = true;
+                connectInProgress = false;
+                document.getElementById("status").textContent = "Disconnected";
+                document.getElementById("status").classList.add("disconnected");
+                document.getElementById("status").classList.remove("connected");
+                document.getElementById("connectBtn").disabled = false;
+                document.getElementById("startBtn").disabled = true;
+                document.getElementById("pauseBtn").disabled = true;
                 isStreaming = false;
-                document.getElementById('infoStatus').textContent = 'Disconnected';
+                document.getElementById("infoStatus").textContent = "Disconnected";
+                if (streamWatchdog) {
+                    clearInterval(streamWatchdog);
+                    streamWatchdog = null;
+                }
+                syncTriggerControls();
+                ensureAutoConnectLoop();
             };
         }
-        
+
         function startStream() {
-            if (!ws || ws.readyState !== WebSocket.OPEN) return;
-            
-            const rate = parseFloat(document.getElementById('rateSelect').value) || 440;
-            document.getElementById('infoRate').textContent = rate + ' Sa/s';
-            document.getElementById('infoStatus').textContent = 'Streaming';
-            
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                return;
+            }
+
+            const payload = streamPayload();
+            document.getElementById("infoRate").textContent = payload.mode === "burst"
+                ? `${(payload.ns_per_div / 1000).toFixed(0)} us/div`
+                : `${payload.rate} Sa/s`;
+            document.getElementById("infoStatus").textContent = "Streaming";
             isStreaming = true;
             isPaused = false;
-            document.getElementById('startBtn').disabled = true;
-            document.getElementById('pauseBtn').disabled = false;
-            document.getElementById('rateSelect').disabled = true;
-            
-            ws.send(JSON.stringify({
-                type: 'start_stream',
-                rate: rate
-            }));
+            drawPulse = 1;
+
+            document.getElementById("startBtn").disabled = true;
+            document.getElementById("pauseBtn").disabled = false;
+            document.getElementById("pauseBtn").textContent = "Stop";
+            syncTriggerControls();
+
+            if (streamWatchdog) {
+                clearInterval(streamWatchdog);
+                streamWatchdog = null;
+            }
+
+            let lastSeenSample = sampleCount;
+            let staleTicks = 0;
+            streamWatchdog = setInterval(() => {
+                if (!isStreaming || isPaused) {
+                    staleTicks = 0;
+                    lastSeenSample = sampleCount;
+                    return;
+                }
+
+                if (sampleCount > lastSeenSample) {
+                    lastSeenSample = sampleCount;
+                    staleTicks = 0;
+                    document.getElementById("infoStatus").textContent = "Streaming";
+                    return;
+                }
+
+                staleTicks += 1;
+                if (staleTicks >= 4) {
+                    document.getElementById("infoStatus").textContent = "No samples arriving";
+                }
+            }, 500);
+
+            ws.send(JSON.stringify(payload));
         }
-        
+
         function pauseStream() {
-            isPaused = !isPaused;
-            document.getElementById('pauseBtn').textContent = isPaused ? 'Resume' : 'Pause';
-            document.getElementById('infoStatus').textContent = isPaused ? 'Paused' : 'Streaming';
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                return;
+            }
+            isStreaming = false;
+            isPaused = false;
+            document.getElementById("startBtn").disabled = false;
+            document.getElementById("pauseBtn").disabled = true;
+            document.getElementById("pauseBtn").textContent = "Stop";
+            document.getElementById("infoStatus").textContent = "Stopping...";
+            if (streamWatchdog) {
+                clearInterval(streamWatchdog);
+                streamWatchdog = null;
+            }
+            syncTriggerControls();
+            ws.send(JSON.stringify({ type: "stop_stream" }));
         }
-        
+
         function resetDisplay() {
             for (let ch = 0; ch < 8; ch++) {
                 samples[ch] = [];
             }
-            document.getElementById('infoSamples').textContent = '0';
-            drawGrid();
+            channelLiveValues = Array(8).fill(null);
+            sampleCount = 0;
+            drawPulse = 1;
+            document.getElementById("infoSamples").textContent = "0";
+            document.getElementById("infoStatus").textContent = isStreaming ? "Streaming" : "Idle";
+            updateHoverReadout(hoveredChannel);
+            updateLegend();
         }
-        
-        // Initialize on load
-        window.addEventListener('load', () => {
+
+        window.addEventListener("load", () => {
             initCanvas();
+            syncTriggerControls();
+            
+            // Add trigger level slider event listener
+            const triggerLevelSlider = document.getElementById("triggerLevelSlider");
+            if (triggerLevelSlider) {
+                triggerLevelSlider.addEventListener("input", updateTriggerLevelDisplay);
+                updateTriggerLevelDisplay(); // Initialize display
+            }
+            
+            ensureAutoConnectLoop();
+            connect(true);
+        });
+
+        window.addEventListener("beforeunload", () => {
+            if (animationHandle) {
+                cancelAnimationFrame(animationHandle);
+            }
+            if (streamWatchdog) {
+                clearInterval(streamWatchdog);
+            }
+            stopAutoConnectLoop();
         });
     </script>
 </body>

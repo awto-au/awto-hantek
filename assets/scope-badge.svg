@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120" role="img" aria-label="Hantek flash scope badge">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#081220"/>
+      <stop offset="100%" stop-color="#142b48"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#06d6a0"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="g"/>
+      <feMerge>
+        <feMergeNode in="g"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="120" rx="14" fill="url(#bg)"/>
+  <path d="M18 58 L48 58 L56 35 L72 88 L86 44 L98 58 L128 58 L136 28 L154 88 L170 50 L188 58 L300 58"
+        fill="none" stroke="url(#wave)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+  <text x="18" y="28" fill="#9ec8ff" font-family="monospace" font-size="13">AWTO HANTEK 1008C</text>
+  <text x="18" y="102" fill="#7fb0e0" font-family="monospace" font-size="12">FLASH SCOPE DEMO</text>
+</svg>

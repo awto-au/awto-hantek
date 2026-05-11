@@ -15,7 +15,7 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="$REPO_DIR/.venv-ft"
-UDEV_RULE_SRC="$REPO_DIR/reference/Hantek1008C/60-hantek-1008C.rules"
+UDEV_RULE_SRC="$REPO_DIR/udev/60-hantek-1008C.rules"
 UDEV_RULE_DST="/etc/udev/rules.d/60-hantek-1008C.rules"
 
 DEV=0
