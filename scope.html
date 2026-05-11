@@ -484,9 +484,13 @@
 
             <div class="info-box">
                 <h3>Specs vs Measured</h3>
-                <div class="info-line" style="font-weight: 600; color: #b8c0c8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #3d4751;">
+                <div class="info-line" style="font-weight: 600; color: #b8c0c8; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid #3d4751;">
                     <span class="label">Specification</span>
                     <span class="value" style="text-align: right; width: 120px;">Spec / Measured</span>
+                </div>
+                <div class="info-line" style="font-size:10px; color:#7a8693; margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid #2c333b;">
+                    <span class="label" style="font-style:italic;">Two acquisition modes:</span>
+                    <span class="value" style="font-size:10px; color:#7a8693; white-space:nowrap;">Roll (8ch, ≤440 Sa/s) | Burst (≤2.4MSa/s, 1ch)</span>
                 </div>
                 <div class="info-line">
                     <span class="label">Channels:</span>
@@ -494,11 +498,11 @@
                 </div>
                 <div class="info-line">
                     <span class="label">Max Sample Rate:</span>
-                    <span class="value" id="specMaxRate">2.4 MSa/s / 440 Sa/s</span>
+                    <span class="value" id="specMaxRate" title="Roll mode firmware hard cap: 440 Sa/s/ch">2.4 MSa/s / 440 Sa/s</span>
                 </div>
                 <div class="info-line">
                     <span class="label">Bandwidth:</span>
-                    <span class="value" id="specBandwidth">100 kHz / ≤18.3 Hz</span>
+                    <span class="value" id="specBandwidth" title="Nyquist BW = rate/2">100 kHz / ≤220 Hz</span>
                 </div>
                 <div class="info-line">
                     <span class="label">Vertical Res:</span>
@@ -510,11 +514,11 @@
                 </div>
                 <div class="info-line">
                     <span class="label">USB Bandwidth:</span>
-                    <span class="value" id="specUSB">1.5 MB/s / 6.9 KB/s</span>
+                    <span class="value" id="specUSB" title="440 Sa/s × 8 ch × 2 bytes">1.5 MB/s / 6.9 KB/s</span>
                 </div>
                 <div class="info-line" style="background: rgba(255, 95, 114, 0.1); padding: 4px 6px; border-radius: 2px; margin-top: 6px;">
-                    <span class="label" style="color: #ffc3cb;">⚠ Anomalies:</span>
-                    <span class="value" id="specAnomalies" style="color: #ffc3cb; font-size: 11px;">Checking...</span>
+                    <span class="label" style="color: #ffc3cb;">⚠ Notes:</span>
+                    <span class="value" id="specAnomalies" style="color: #ffc3cb; font-size: 11px; cursor:help;">Checking...</span>
                 </div>
             </div>
         </div>
@@ -629,17 +633,28 @@
         // Vendor specifications for Hantek 1008C
         const vendorSpecs = {
             channels: 8,
-            maxSampleRate: 2400000,    // 2.4 MSa/s (single-channel)
-            bandwidth: 100000,         // 100 kHz
+            maxSampleRate: 2400000,    // 2.4 MSa/s (single-channel, burst fast-fixed mode)
+            rollModeMaxRate: 440,      // 440 Sa/s (8-channel roll mode, firmware limit)
+            rollModeSingleChMax: 2006, // 440 × 4.56× factor (1-channel roll mode)
+            burstSlowMaxRate: 800000,  // 800 kSa/s (slow burst ADC floor: 1250 ns/sample)
+            bandwidth: 100000,         // 100 kHz (single-ch burst, fast-fixed mode)
+            rollModeBandwidth: 220,    // 220 Hz Nyquist at 440 Sa/s roll mode
             verticalResolution: 12,    // 12-bit ADC
+            adcCounts: 4096,           // 2^12
             inputImpedance: 1000000,   // 1 MΩ
-            maxUSBBandwidth: 1500000   // 1.5 MB/s (USB 2.0 Full-Speed)
+            maxUSBBandwidth: 1500000,  // 1.5 MB/s (USB 2.0 Full-Speed)
+            rollModeUSBUsage: 7040,    // 440 Sa/s × 8 ch × 2 bytes = 7040 B/s
         };
 
+        // Rate facts from driver (actual_sampling_rate_factor table)
+        // With fewer active channels the ADC runs faster:
+        // [1ch: 4.56×, 2ch: 3.03×, 4ch: 1.82×, 8ch: 1.00×]
+        const channelRateFactors = [4.56, 3.03, 2.27, 1.82, 1.51, 1.30, 1.14, 1.00];
+
         function formatFrequency(hz) {
-            if (hz >= 1000000) return (hz / 1000000).toFixed(2) + ' MHz';
-            if (hz >= 1000) return (hz / 1000).toFixed(1) + ' kHz';
-            return hz.toFixed(1) + ' Hz';
+            if (hz >= 1000000) return (hz / 1000000).toFixed(3) + ' MSa/s';
+            if (hz >= 1000) return (hz / 1000).toFixed(1) + ' kSa/s';
+            return hz.toFixed(1) + ' Sa/s';
         }
 
         function formatDataRate(bytesPerSec) {
@@ -648,72 +663,99 @@
             return bytesPerSec.toFixed(0) + ' B/s';
         }
 
-        function estimateBandwidth(sampleRateHz, channels = 8) {
-            // Rule of thumb: device bandwidth ≈ 10% of sample rate
-            // At Nyquist: BW = sample_rate / 2, but practical devices show ~5-10%
-            return sampleRateHz * 0.05;
+        function formatBandwidth(hz) {
+            if (hz >= 1000000) return (hz / 1000000).toFixed(2) + ' MHz';
+            if (hz >= 1000) return (hz / 1000).toFixed(1) + ' kHz';
+            return hz.toFixed(0) + ' Hz';
         }
 
         function getCurrentMeasuredRate() {
-            // Max supported rate in roll mode is 440 Sa/s (from driver)
-            const rates = [440, 220, 88, 44, 22, 11, 5, 2, 1, 0.5, 0.25, 0.125, 0.0625];
             const selected = parseFloat(document.getElementById("rateSelect").value);
             return selected || 440;
         }
 
         function detectAnomalies() {
-            const measured = getCurrentMeasuredRate();
+            const rate = getCurrentMeasuredRate();
+            const nCh = selectedChannels.size || 8;
+            const factor = channelRateFactors[nCh - 1];
+            const effectiveRate = rate * factor;
+            const nyquistBW = effectiveRate / 2;
+            const usbBytes = rate * nCh * 2;
+            const usbPct = (usbBytes / vendorSpecs.maxUSBBandwidth * 100).toFixed(2);
             const anomalies = [];
 
-            // Anomaly 1: Sample rate is 5,455× lower than spec
-            const rateRatio = vendorSpecs.maxSampleRate / measured;
-            if (rateRatio > 1000) {
-                anomalies.push(`Roll mode capped at ${measured} Sa/s (5455× below 2.4 MSa/s spec)`);
+            // Anomaly 1: Roll mode is nowhere near 2.4 MSa/s spec
+            if (rate <= 440) {
+                anomalies.push(
+                    `Roll mode: ${rate} Sa/s / 8 ch. Spec 2.4 MSa/s is single-ch burst fast-fixed only — not roll mode.`
+                );
             }
 
-            // Anomaly 2: Measured bandwidth far below spec
-            const measuredBW = estimateBandwidth(measured);
-            if (measuredBW < vendorSpecs.bandwidth / 100) {
-                anomalies.push(`Estimated BW ≈${formatFrequency(measuredBW)} (100× below 100 kHz spec)`);
+            // Anomaly 2: Bandwidth in roll mode is 220 Hz Nyquist — 450× below 100 kHz spec
+            if (nyquistBW < vendorSpecs.bandwidth / 100) {
+                const ratio = Math.round(vendorSpecs.bandwidth / nyquistBW);
+                anomalies.push(
+                    `Roll BW: ${formatBandwidth(nyquistBW)} Nyquist — ${ratio}× below 100 kHz spec (spec requires burst fast-fixed + 1 ch).`
+                );
             }
 
-            // Anomaly 3: USB bandwidth severely underutilized
-            const measuredUSB = measured * 8 * 2; // 8 channels × 2 bytes per sample
-            const usbRatio = vendorSpecs.maxUSBBandwidth / measuredUSB;
-            if (usbRatio > 100) {
-                anomalies.push(`USB at 0.5% utilization (${formatDataRate(measuredUSB)} / 1.5 MB/s)`);
+            // Anomaly 3: USB severely underutilised
+            if (parseFloat(usbPct) < 5) {
+                anomalies.push(
+                    `USB: ${formatDataRate(usbBytes)} = ${usbPct}% of 1.5 MB/s. Driver batches 64-byte packets; poll latency dominates.`
+                );
             }
+
+            // Anomaly 4: 9th mystery channel in roll mode
+            anomalies.push(
+                `Roll mode streams 9 channels (8 active + 1 mystery channel ~ADC value 1742) — 11% overhead.`
+            );
 
             return anomalies;
         }
 
         function updateSpecsDisplay() {
-            const measured = getCurrentMeasuredRate();
-            const measuredBW = estimateBandwidth(measured);
-            const measuredUSB = measured * 8 * 2; // bytes/sec
+            const rate = getCurrentMeasuredRate();
+            const nCh = selectedChannels.size || 8;
+            const factor = channelRateFactors[nCh - 1];
+            const effectiveRate = rate * factor;
+            const nyquistBW = effectiveRate / 2;
+            const usbBytes = rate * nCh * 2;
+            const usbPct = (usbBytes / vendorSpecs.maxUSBBandwidth * 100).toFixed(2);
 
             document.getElementById("specChannels").textContent = "8 / 8 ✓";
-            document.getElementById("specMaxRate").textContent = 
-                `2.4 MSa/s / ${measured} Sa/s ⚠`;
-            document.getElementById("specBandwidth").textContent = 
-                `100 kHz / ${formatFrequency(measuredBW)} ⚠`;
+
+            // Sample rate: show roll mode vs burst mode split
+            const rateEl = document.getElementById("specMaxRate");
+            rateEl.textContent = `2.4 MSa/s (burst,1ch) / ${rate} Sa/s (roll,${nCh}ch) ⚠`;
+            rateEl.title = `Roll mode firmware max: 440 Sa/s/ch × ${factor}× (${nCh}ch factor) = ${effectiveRate.toFixed(0)} effective Sa/s. Burst slow-mode floor: 800 kSa/s. Burst fast-fixed (≤100µs/div) hits 2.4 MSa/s single channel.`;
+
+            // Bandwidth: Nyquist of current effective rate
+            const bwEl = document.getElementById("specBandwidth");
+            bwEl.textContent = `100 kHz (burst) / ${formatBandwidth(nyquistBW)} Nyquist (roll) ⚠`;
+            bwEl.title = `Nyquist BW = effective_rate / 2 = ${effectiveRate.toFixed(0)} / 2 = ${nyquistBW.toFixed(0)} Hz. 100 kHz requires burst fast-fixed mode at ≤100µs/div.`;
+
             document.getElementById("specVertRes").textContent = "12-bit / 12-bit ✓";
             document.getElementById("specImpedance").textContent = "1 MΩ / 1 MΩ ✓";
-            document.getElementById("specUSB").textContent = 
-                `1.5 MB/s / ${formatDataRate(measuredUSB)} ⚠`;
+
+            // USB
+            const usbEl = document.getElementById("specUSB");
+            usbEl.textContent = `1.5 MB/s / ${formatDataRate(usbBytes)} (${usbPct}%) ⚠`;
+            usbEl.title = `${rate} Sa/s × ${nCh} ch × 2 bytes = ${usbBytes} B/s. 9th mystery channel adds ~11% overhead. Poll latency dominates actual throughput.`;
 
             const anomalies = detectAnomalies();
+            const el = document.getElementById("specAnomalies");
+            const row = el.parentElement;
             if (anomalies.length === 0) {
-                document.getElementById("specAnomalies").textContent = "None detected";
-                document.getElementById("specAnomalies").parentElement.style.background = 
-                    "rgba(19, 194, 122, 0.1)";
-                document.getElementById("specAnomalies").style.color = "#92ffd2";
+                el.textContent = "None detected";
+                row.style.background = "rgba(19, 194, 122, 0.1)";
+                el.style.color = "#92ffd2";
             } else {
-                document.getElementById("specAnomalies").textContent = 
-                    anomalies.slice(0, 2).join(" • ");
-                document.getElementById("specAnomalies").parentElement.style.background = 
-                    "rgba(255, 95, 114, 0.1)";
-                document.getElementById("specAnomalies").style.color = "#ffc3cb";
+                // Show first anomaly, tooltip has all
+                el.textContent = `${anomalies.length} issue(s) — hover for details`;
+                el.title = anomalies.join("\n\n");
+                row.style.background = "rgba(255, 95, 114, 0.1)";
+                el.style.color = "#ffc3cb";
             }
         }
 
