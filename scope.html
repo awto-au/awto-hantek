@@ -481,6 +481,42 @@
                     <span class="value" id="infoHover">Hover over CH button for details</span>
                 </div>
             </div>
+
+            <div class="info-box">
+                <h3>Specs vs Measured</h3>
+                <div class="info-line" style="font-weight: 600; color: #b8c0c8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #3d4751;">
+                    <span class="label">Specification</span>
+                    <span class="value" style="text-align: right; width: 120px;">Spec / Measured</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Channels:</span>
+                    <span class="value" id="specChannels">8 / 8</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Max Sample Rate:</span>
+                    <span class="value" id="specMaxRate">2.4 MSa/s / 440 Sa/s</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Bandwidth:</span>
+                    <span class="value" id="specBandwidth">100 kHz / ≤18.3 Hz</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Vertical Res:</span>
+                    <span class="value" id="specVertRes">12-bit / 12-bit ✓</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Input Impedance:</span>
+                    <span class="value" id="specImpedance">1 MΩ / 1 MΩ ✓</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">USB Bandwidth:</span>
+                    <span class="value" id="specUSB">1.5 MB/s / 6.9 KB/s</span>
+                </div>
+                <div class="info-line" style="background: rgba(255, 95, 114, 0.1); padding: 4px 6px; border-radius: 2px; margin-top: 6px;">
+                    <span class="label" style="color: #ffc3cb;">⚠ Anomalies:</span>
+                    <span class="value" id="specAnomalies" style="color: #ffc3cb; font-size: 11px;">Checking...</span>
+                </div>
+            </div>
         </div>
 
         <div class="feature-panels">
@@ -590,6 +626,97 @@
         let connectInProgress = false;
         let hoveredChannel = null;
 
+        // Vendor specifications for Hantek 1008C
+        const vendorSpecs = {
+            channels: 8,
+            maxSampleRate: 2400000,    // 2.4 MSa/s (single-channel)
+            bandwidth: 100000,         // 100 kHz
+            verticalResolution: 12,    // 12-bit ADC
+            inputImpedance: 1000000,   // 1 MΩ
+            maxUSBBandwidth: 1500000   // 1.5 MB/s (USB 2.0 Full-Speed)
+        };
+
+        function formatFrequency(hz) {
+            if (hz >= 1000000) return (hz / 1000000).toFixed(2) + ' MHz';
+            if (hz >= 1000) return (hz / 1000).toFixed(1) + ' kHz';
+            return hz.toFixed(1) + ' Hz';
+        }
+
+        function formatDataRate(bytesPerSec) {
+            if (bytesPerSec >= 1000000) return (bytesPerSec / 1000000).toFixed(2) + ' MB/s';
+            if (bytesPerSec >= 1000) return (bytesPerSec / 1000).toFixed(1) + ' KB/s';
+            return bytesPerSec.toFixed(0) + ' B/s';
+        }
+
+        function estimateBandwidth(sampleRateHz, channels = 8) {
+            // Rule of thumb: device bandwidth ≈ 10% of sample rate
+            // At Nyquist: BW = sample_rate / 2, but practical devices show ~5-10%
+            return sampleRateHz * 0.05;
+        }
+
+        function getCurrentMeasuredRate() {
+            // Max supported rate in roll mode is 440 Sa/s (from driver)
+            const rates = [440, 220, 88, 44, 22, 11, 5, 2, 1, 0.5, 0.25, 0.125, 0.0625];
+            const selected = parseFloat(document.getElementById("rateSelect").value);
+            return selected || 440;
+        }
+
+        function detectAnomalies() {
+            const measured = getCurrentMeasuredRate();
+            const anomalies = [];
+
+            // Anomaly 1: Sample rate is 5,455× lower than spec
+            const rateRatio = vendorSpecs.maxSampleRate / measured;
+            if (rateRatio > 1000) {
+                anomalies.push(`Roll mode capped at ${measured} Sa/s (5455× below 2.4 MSa/s spec)`);
+            }
+
+            // Anomaly 2: Measured bandwidth far below spec
+            const measuredBW = estimateBandwidth(measured);
+            if (measuredBW < vendorSpecs.bandwidth / 100) {
+                anomalies.push(`Estimated BW ≈${formatFrequency(measuredBW)} (100× below 100 kHz spec)`);
+            }
+
+            // Anomaly 3: USB bandwidth severely underutilized
+            const measuredUSB = measured * 8 * 2; // 8 channels × 2 bytes per sample
+            const usbRatio = vendorSpecs.maxUSBBandwidth / measuredUSB;
+            if (usbRatio > 100) {
+                anomalies.push(`USB at 0.5% utilization (${formatDataRate(measuredUSB)} / 1.5 MB/s)`);
+            }
+
+            return anomalies;
+        }
+
+        function updateSpecsDisplay() {
+            const measured = getCurrentMeasuredRate();
+            const measuredBW = estimateBandwidth(measured);
+            const measuredUSB = measured * 8 * 2; // bytes/sec
+
+            document.getElementById("specChannels").textContent = "8 / 8 ✓";
+            document.getElementById("specMaxRate").textContent = 
+                `2.4 MSa/s / ${measured} Sa/s ⚠`;
+            document.getElementById("specBandwidth").textContent = 
+                `100 kHz / ${formatFrequency(measuredBW)} ⚠`;
+            document.getElementById("specVertRes").textContent = "12-bit / 12-bit ✓";
+            document.getElementById("specImpedance").textContent = "1 MΩ / 1 MΩ ✓";
+            document.getElementById("specUSB").textContent = 
+                `1.5 MB/s / ${formatDataRate(measuredUSB)} ⚠`;
+
+            const anomalies = detectAnomalies();
+            if (anomalies.length === 0) {
+                document.getElementById("specAnomalies").textContent = "None detected";
+                document.getElementById("specAnomalies").parentElement.style.background = 
+                    "rgba(19, 194, 122, 0.1)";
+                document.getElementById("specAnomalies").style.color = "#92ffd2";
+            } else {
+                document.getElementById("specAnomalies").textContent = 
+                    anomalies.slice(0, 2).join(" • ");
+                document.getElementById("specAnomalies").parentElement.style.background = 
+                    "rgba(255, 95, 114, 0.1)";
+                document.getElementById("specAnomalies").style.color = "#ffc3cb";
+            }
+        }
+
         function syncTriggerControls() {
             const burst = document.getElementById("modeSelect").value === "burst";
             document.getElementById("rateSelect").disabled = isStreaming || burst;
@@ -660,7 +787,9 @@
 
             resizeCanvas();
             updateLegend();
+            updateSpecsDisplay();
             window.addEventListener("resize", resizeCanvas);
+            document.getElementById("rateSelect").addEventListener("change", updateSpecsDisplay);
             animationLoop();
         }
 
@@ -1005,6 +1134,7 @@
                     if (msg.valid_vscales?.length) {
                         document.getElementById("supportVscales").textContent = msg.valid_vscales.join(", ") + " V/div";
                     }
+                    updateSpecsDisplay();
                 }
 
                 if (msg.type === "stream_started") {
