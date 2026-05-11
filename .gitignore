@@ -18,7 +18,7 @@ __pycache__/
 # Reference repos (external git repos)
 reference/
 
-# IDE
+# IDE (local settings, not shared)
 .vscode/
 .idea/
 *.swp
