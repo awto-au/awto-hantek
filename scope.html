@@ -542,19 +542,19 @@
         </div>
 
         <div class="live-channel-display">
-            <h3 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: #9aa2ab;">Channel Settings</h3>
+            <h3 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: #9aa2ab;">Channel Statistics</h3>
             <table style="width: 100%; font-size: 11px; color: #dbe1e8; font-family: 'IBM Plex Mono', monospace; border-collapse: collapse; line-height: 1.4; table-layout: auto;">
                 <thead>
                     <tr style="border-bottom: 1px solid #3d4751; color: #9aa2ab;">
                         <th style="text-align: left; padding: 4px 6px; font-weight: 500;">CH</th>
                         <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Status</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Value</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Last</th>
                         <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Vpp</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">V/div</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Offset</th>
-                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Trigger</th>
-                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">T/div</th>
-                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Probe</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Avg</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Min</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Max</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Stdev</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Freq</th>
                     </tr>
                 </thead>
                 <tbody id="liveChannelTableBody" style="font-size: 11px;">
@@ -715,18 +715,47 @@
             }
         }
 
-        function channelSummary(ch) {
+        function computeStdev(arr) {
+            if (arr.length < 2) return 0;
+            const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+            const variance = arr.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / arr.length;
+            return Math.sqrt(variance);
+        }
+
+        function getChannelStats(ch, historySize = 60) {
             const arr = samples[ch] || [];
             const live = channelLiveValues[ch];
-            if (arr.length < 2) {
-                return live == null ? "no data" : `${live.toFixed(3)} V`;
+            
+            if (arr.length === 0) {
+                return { hasData: false, live };
             }
-            const tail = arr.slice(-60);
+            
+            const tail = arr.slice(-historySize);
             const min = Math.min(...tail);
             const max = Math.max(...tail);
-            const p2p = max - min;
+            const mean = tail.reduce((a, b) => a + b, 0) / tail.length;
+            const stdev = computeStdev(tail);
             const last = tail[tail.length - 1];
-            return `${last.toFixed(3)} V | Vpp ${p2p.toFixed(3)} V`;
+            const p2p = max - min;
+            
+            return {
+                hasData: true,
+                last,
+                min,
+                max,
+                mean,
+                stdev,
+                p2p,
+                samples: tail.length
+            };
+        }
+
+        function channelSummary(ch) {
+            const stats = getChannelStats(ch, 60);
+            if (!stats.hasData) {
+                return stats.live == null ? "no data" : `${stats.live.toFixed(3)} V`;
+            }
+            return `${stats.last.toFixed(3)} V | avg ${stats.mean.toFixed(3)} V | Vpp ${stats.p2p.toFixed(3)} V`;
         }
 
         function updateHoverReadout(ch) {
@@ -736,20 +765,13 @@
                 return;
             }
 
-            const arr = samples[ch] || [];
-            if (arr.length < 2) {
-                const live = channelLiveValues[ch];
-                el.textContent = live == null ? `CH${ch + 1}: no data yet` : `CH${ch + 1}: ${live.toFixed(3)} V`;
+            const stats = getChannelStats(ch, 120);
+            if (!stats.hasData) {
+                el.textContent = stats.live == null ? `CH${ch + 1}: no data yet` : `CH${ch + 1}: ${stats.live.toFixed(3)} V`;
                 return;
             }
 
-            const tail = arr.slice(-120);
-            const min = Math.min(...tail);
-            const max = Math.max(...tail);
-            const p2p = max - min;
-            const mean = tail.reduce((a, b) => a + b, 0) / tail.length;
-            const last = tail[tail.length - 1];
-            el.textContent = `CH${ch + 1}: ${last.toFixed(3)} V | avg ${mean.toFixed(3)} V | Vpp ${p2p.toFixed(3)} V`;
+            el.textContent = `CH${ch + 1}: last ${stats.last.toFixed(3)}V | avg ${stats.mean.toFixed(3)}V | min ${stats.min.toFixed(3)}V | max ${stats.max.toFixed(3)}V | σ ${stats.stdev.toFixed(3)}V`;
         }
 
         function updateLiveChannelTable() {
@@ -758,37 +780,38 @@
             el.innerHTML = "";
             
             for (let ch = 0; ch < 8; ch++) {
-                const arr = samples[ch] || [];
-                let value = "—";
-                let p2p = "—";
+                const stats = getChannelStats(ch, 60);
+                const status = selectedChannels.has(ch) ? "ON" : "OFF";
                 
-                if (arr.length >= 2) {
-                    const tail = arr.slice(-60);
-                    const last = tail[tail.length - 1];
-                    value = `${last.toFixed(3)}V`;
-                    
-                    const min = Math.min(...tail);
-                    const max = Math.max(...tail);
-                    p2p = `${(max - min).toFixed(3)}V`;
-                } else {
-                    const live = channelLiveValues[ch];
-                    if (live != null) {
-                        value = `${live.toFixed(3)}V`;
-                    }
+                let value = "—";
+                let avgVal = "—";
+                let minVal = "—";
+                let maxVal = "—";
+                let p2p = "—";
+                let stdev = "—";
+                
+                if (stats.hasData) {
+                    value = `${stats.last.toFixed(3)}V`;
+                    avgVal = `${stats.mean.toFixed(3)}V`;
+                    minVal = `${stats.min.toFixed(3)}V`;
+                    maxVal = `${stats.max.toFixed(3)}V`;
+                    p2p = `${stats.p2p.toFixed(3)}V`;
+                    stdev = `${stats.stdev.toFixed(3)}V`;
+                } else if (stats.live != null) {
+                    value = `${stats.live.toFixed(3)}V`;
                 }
                 
-                const status = selectedChannels.has(ch) ? "ON" : "OFF";
                 const row = document.createElement("tr");
                 row.innerHTML = `
-                    <td style="text-align: left; padding: 5px 6px; color: ${colors[ch]}; font-weight: 700;"><b>CH${ch + 1}</b></td>
+                    <td style="text-align: left; padding: 5px 6px; color: ${colors[ch]}; font-weight: 700; text-transform: uppercase;"><b>Ch${ch + 1}</b></td>
                     <td style="text-align: left; padding: 5px 6px;">${status}</td>
                     <td style="text-align: right; padding: 5px 6px;">${value}</td>
                     <td style="text-align: right; padding: 5px 6px;">${p2p}</td>
-                    <td style="text-align: right; padding: 5px 6px;">1.00V/div</td>
-                    <td style="text-align: right; padding: 5px 6px;">0.000V</td>
-                    <td style="text-align: left; padding: 5px 6px;">None</td>
+                    <td style="text-align: right; padding: 5px 6px;">${avgVal}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${minVal}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${maxVal}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${stdev}</td>
                     <td style="text-align: right; padding: 5px 6px;">—</td>
-                    <td style="text-align: left; padding: 5px 6px;">—</td>
                 `;
                 el.appendChild(row);
             }
