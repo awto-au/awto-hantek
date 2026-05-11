@@ -1323,6 +1323,7 @@
                 if (msg.type === "stream_started") {
                     document.getElementById("infoStatus").textContent = msg.mode === "burst" ? "Burst armed" : "Streaming";
                     if (msg.mode === "roll") {
+                        sampleCount = 0; // server resets sample_num to 0 each stream; sync baseline
                         startSelfTest(msg.rate);
                     }
                 }
