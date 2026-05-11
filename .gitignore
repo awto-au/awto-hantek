@@ -1,0 +1,30 @@
+# Virtual environments
+.venv/
+.venv-ft/
+venv/
+
+# Build & dist
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.pyc
+*.pyo
+
+# Test & runtime output
+.tmp/
+*.log
+
+# Reference repos (external git repos)
+reference/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.dir-locals

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hantek 1008C Live Scope</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #1e1e1e;
+            color: #e0e0e0;
+            font-family: 'Courier New', monospace;
+            padding: 10px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #2d2d2d;
+            border-radius: 4px;
+        }
+        
+        .title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 3px;
+        }
+        
+        .status.connected {
+            background: #4caf50;
+            color: #fff;
+        }
+        
+        .status.disconnected {
+            background: #f44336;
+            color: #fff;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #2d2d2d;
+            border-radius: 4px;
+        }
+        
+        button {
+            padding: 8px 16px;
+            background: #0d47a1;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+        }
+        
+        button:hover {
+            background: #1565c0;
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        
+        .scope-view {
+            display: grid;
+            grid-template-columns: 80px 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .legend {
+            background: #2d2d2d;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            overflow-y: auto;
+            max-height: 500px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+            padding: 4px;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+        
+        .legend-item:hover {
+            background: #3d3d3d;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 2px;
+        }
+        
+        canvas {
+            border: 1px solid #444;
+            background: #0a0a0a;
+            display: block;
+            width: 100%;
+            height: 500px;
+        }
+        
+        .info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .info-box {
+            background: #2d2d2d;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .info-box h3 {
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: #90caf9;
+        }
+        
+        .info-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        
+        .label {
+            color: #90caf9;
+        }
+        
+        .value {
+            color: #fff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">Hantek 1008C Live Oscilloscope</div>
+            <div class="status disconnected" id="status">Disconnected</div>
+        </div>
+        
+        <div class="controls">
+            <button id="connectBtn" onclick="connect()">Connect</button>
+            <button id="startBtn" onclick="startStream()" disabled>Start</button>
+            <button id="pauseBtn" onclick="pauseStream()" disabled>Pause</button>
+            <button id="resetBtn" onclick="resetDisplay()" disabled>Reset</button>
+            
+            <select id="rateSelect" style="padding: 8px; background: #333; color: #fff; border: 1px solid #555; border-radius: 3px;">
+                <option>Rate (Sa/s)</option>
+                <option value="440">440</option>
+                <option value="220">220</option>
+                <option value="88">88</option>
+                <option value="44">44</option>
+                <option value="22">22</option>
+            </select>
+        </div>
+        
+        <div class="scope-view">
+            <div class="legend" id="legend"></div>
+            <canvas id="scopeCanvas"></canvas>
+        </div>
+        
+        <div class="info">
+            <div class="info-box">
+                <h3>Device Info</h3>
+                <div class="info-line">
+                    <span class="label">Channels:</span>
+                    <span class="value" id="infoChannels">—</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Sampling Rate:</span>
+                    <span class="value" id="infoRate">—</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">V/div:</span>
+                    <span class="value" id="infoVdiv">—</span>
+                </div>
+            </div>
+            
+            <div class="info-box">
+                <h3>Display</h3>
+                <div class="info-line">
+                    <span class="label">Samples:</span>
+                    <span class="value" id="infoSamples">0</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">Status:</span>
+                    <span class="value" id="infoStatus">Idle</span>
+                </div>
+                <div class="info-line">
+                    <span class="label">FPS:</span>
+                    <span class="value" id="infoFps">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const colors = [
+            '#ff6b6b', '#4ecdc4', '#45b7d1', '#ffa07a',
+            '#98d8c8', '#f7dc6f', '#bb8fce', '#85c1e2'
+        ];
+        
+        let ws = null;
+        let canvas = null;
+        let ctx = null;
+        let isStreaming = false;
+        let isPaused = false;
+        let selectedChannels = new Set([0, 1, 2, 3]);
+        let samples = {};
+        let lastTimestamp = Date.now();
+        let frameCount = 0;
+        let fps = 0;
+        
+        const HISTORY_SIZE = 500; // number of samples to keep in history
+        
+        function initCanvas() {
+            canvas = document.getElementById('scopeCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+        }
+        
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            drawGrid();
+        }
+        
+        function updateLegend() {
+            const legend = document.getElementById('legend');
+            legend.innerHTML = '';
+            for (let ch = 0; ch < 8; ch++) {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                if (selectedChannels.has(ch)) {
+                    item.style.background = 'rgba(255,255,255,0.1)';
+                }
+                
+                const color = document.createElement('div');
+                color.className = 'legend-color';
+                color.style.background = colors[ch];
+                
+                const label = document.createElement('span');
+                label.textContent = `CH ${ch + 1}`;
+                
+                item.appendChild(color);
+                item.appendChild(label);
+                item.onclick = () => toggleChannel(ch);
+                legend.appendChild(item);
+            }
+        }
+        
+        function toggleChannel(ch) {
+            if (selectedChannels.has(ch)) {
+                selectedChannels.delete(ch);
+            } else {
+                selectedChannels.add(ch);
+            }
+            updateLegend();
+            drawGrid();
+        }
+        
+        function drawGrid() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const gridSpacing = 50;
+            
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, w, h);
+            
+            // Grid lines
+            ctx.strokeStyle = '#2a2a2a';
+            ctx.lineWidth = 1;
+            
+            for (let x = 0; x < w; x += gridSpacing) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y < h; y += gridSpacing) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            
+            // Center line (0V reference)
+            ctx.strokeStyle = '#444';
+            ctx.lineWidth = 1;
+            const centerY = h / 2;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(w, centerY);
+            ctx.stroke();
+        }
+        
+        function drawWaveforms() {
+            drawGrid();
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            const centerY = h / 2;
+            const pixelPerVolt = (h / 2) / 5; // ±5V range
+            
+            for (const ch of selectedChannels) {
+                if (!samples[ch] || samples[ch].length === 0) continue;
+                
+                ctx.strokeStyle = colors[ch];
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                
+                const chSamples = samples[ch];
+                const pixelsPerSample = w / HISTORY_SIZE;
+                
+                for (let i = 0; i < chSamples.length; i++) {
+                    const v = chSamples[i];
+                    const x = (i / HISTORY_SIZE) * w;
+                    const y = centerY - (v * pixelPerVolt);
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.stroke();
+            }
+            
+            // Update FPS
+            frameCount++;
+            const now = Date.now();
+            if (now - lastTimestamp >= 1000) {
+                fps = frameCount;
+                frameCount = 0;
+                lastTimestamp = now;
+                document.getElementById('infoFps').textContent = fps;
+            }
+        }
+        
+        function connect() {
+            const wsUrl = `ws://${window.location.hostname}:8765`;
+            console.log(`Connecting to ${wsUrl}`);
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                console.log('Connected to scope server');
+                document.getElementById('status').textContent = 'Connected';
+                document.getElementById('status').classList.remove('disconnected');
+                document.getElementById('status').classList.add('connected');
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('startBtn').disabled = false;
+                
+                // Initialize samples storage
+                for (let ch = 0; ch < 8; ch++) {
+                    samples[ch] = [];
+                }
+                updateLegend();
+            };
+            
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                
+                if (msg.type === 'device_info') {
+                    document.getElementById('infoChannels').textContent = msg.channels;
+                    document.getElementById('infoVdiv').textContent = msg.vscales.map(v => v.toFixed(2)).join(', ');
+                }
+                
+                if (msg.type === 'samples' && isStreaming && !isPaused) {
+                    // Store samples
+                    for (const chStr in msg.channels) {
+                        const ch = parseInt(chStr);
+                        if (!samples[ch]) samples[ch] = [];
+                        samples[ch].push(msg.channels[chStr]);
+                        
+                        // Keep only last N samples
+                        if (samples[ch].length > HISTORY_SIZE) {
+                            samples[ch].shift();
+                        }
+                    }
+                    
+                    document.getElementById('infoSamples').textContent = msg.sample_num;
+                    drawWaveforms();
+                }
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                document.getElementById('infoStatus').textContent = 'Connection Error';
+            };
+            
+            ws.onclose = () => {
+                console.log('Disconnected from scope server');
+                document.getElementById('status').textContent = 'Disconnected';
+                document.getElementById('status').classList.add('disconnected');
+                document.getElementById('status').classList.remove('connected');
+                document.getElementById('connectBtn').disabled = false;
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('pauseBtn').disabled = true;
+                isStreaming = false;
+                document.getElementById('infoStatus').textContent = 'Disconnected';
+            };
+        }
+        
+        function startStream() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            
+            const rate = parseFloat(document.getElementById('rateSelect').value) || 440;
+            document.getElementById('infoRate').textContent = rate + ' Sa/s';
+            document.getElementById('infoStatus').textContent = 'Streaming';
+            
+            isStreaming = true;
+            isPaused = false;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = false;
+            document.getElementById('rateSelect').disabled = true;
+            
+            ws.send(JSON.stringify({
+                type: 'start_stream',
+                rate: rate
+            }));
+        }
+        
+        function pauseStream() {
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').textContent = isPaused ? 'Resume' : 'Pause';
+            document.getElementById('infoStatus').textContent = isPaused ? 'Paused' : 'Streaming';
+        }
+        
+        function resetDisplay() {
+            for (let ch = 0; ch < 8; ch++) {
+                samples[ch] = [];
+            }
+            document.getElementById('infoSamples').textContent = '0';
+            drawGrid();
+        }
+        
+        // Initialize on load
+        window.addEventListener('load', () => {
+            initCanvas();
+        });
+    </script>
+</body>
+</html>
