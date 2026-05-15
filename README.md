@@ -176,7 +176,7 @@ The `.tmp/` folder is in `.gitignore` and will not be committed.
 ### Running tests
 
 ```bash
-./test.sh
+python test_runner.py --all
 ```
 
 All test output is captured to `.tmp/logs/` without prompting or requiring a sandbox.
@@ -325,7 +325,7 @@ project-root/
 ├── pyproject.toml              # Python package metadata
 ├── CODING_STYLE.md             # Coding standards (includes dnf-first policy)
 ├── install.sh                  # uv-based setup script
-├── test.sh                     # Non-interactive test runner
+├── test_runner.py              # Non-interactive test runner
 ├── hantek_cli.py               # Unified CLI (all modes: connect, roll, burst, csv, wavegen, live)
 ├── scope_server.py             # WebSocket server for live display
 ├── scope.html                  # Interactive oscilloscope UI

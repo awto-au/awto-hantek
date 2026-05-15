@@ -2,7 +2,7 @@
 
 ## Test Summary
 
-✅ **All tests passing** — run `./test.sh` to verify
+✅ **All tests passing** — run `python test_runner.py --all` to verify
 
 ### Test Results (Latest Run)
 
@@ -52,7 +52,7 @@ Press `F5` (or `Ctrl+Shift+D` → select config):
 source .venv-ft/bin/activate
 
 # Test CLI
-./test.sh                    # run all tests
+python test_runner.py --all  # run all tests
 ./test_acquisition.sh        # capture one live row and print CH1..CH8
 python hantek_cli.py connect # verify device connection
 python hantek_cli.py --help  # show CLI help
@@ -155,7 +155,7 @@ These tests are **optional** due to their long runtime:
 
 ```bash
 # Quick tests only (default CI)
-./test.sh
+python test_runner.py --all
 
 # Extended validation (manual or nightly CI)
 python test_usb_direct.py --stress
@@ -166,7 +166,7 @@ python test_acquisition_stress.py --rate 440 --duration 60
 
 Add `.github/workflows/tests.yml` to run:
 1. `python -m pytest` (unit tests)
-2. `./test.sh` (integration tests)
+2. `python test_runner.py --all` (integration tests)
 3. Python syntax check via Pylance
 
 ### Local pre-commit hooks
@@ -182,9 +182,9 @@ python -m pytest 2>/dev/null || true
 
 ## Adding New Tests
 
-1. Create test in `test_*.py` or add to `test.sh`
+1. Create test in `test_*.py` or add to `test_runner.py`
 2. Output goes to `.tmp/logs/`
-3. Run `./test.sh` to verify
+3. Run `python test_runner.py --all` to verify
 4. Add task to `.vscode/tasks.json` for VS Code integration
 
 Example test script:
@@ -198,7 +198,7 @@ python -m pytest tests/ > .tmp/logs/pytest.log 2>&1
 echo "✓ Tests passed"
 ```
 
-Then add to `test.sh`:
+Then add to `test_runner.py`:
 ```bash
 if [[ -x "$REPO_ROOT/test_my_feature.sh" ]]; then
     "$REPO_ROOT/test_my_feature.sh" >> "$LOG_DIR/test_run.log" 2>&1 || true
