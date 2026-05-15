@@ -56,22 +56,8 @@
         .status {
             font-size: 12px;
             font-weight: 700;
-            letter-spacing: 0.04em;
-            padding: 5px 9px;
-            border-radius: 2px;
+            padding: 4px 9px;
             text-transform: uppercase;
-        }
-
-        .status.connected {
-            background: rgba(19, 194, 122, 0.2);
-            color: #92ffd2;
-            border: 1px solid rgba(19, 194, 122, 0.5);
-        }
-
-        .status.disconnected {
-            background: rgba(255, 95, 114, 0.16);
-            color: #ffc3cb;
-            border: 1px solid rgba(255, 95, 114, 0.45);
         }
 
         .controls {
@@ -80,6 +66,15 @@
             gap: 6px;
             align-items: center;
             padding: 8px;
+        }
+
+        .topbar95 {
+            background: #bcc2ca;
+            border-top: 2px solid #f3f7fb;
+            border-left: 2px solid #f3f7fb;
+            border-right: 2px solid #717983;
+            border-bottom: 2px solid #717983;
+            backdrop-filter: none;
         }
 
         .control-group {
@@ -99,21 +94,6 @@
 
         .status-inline {
             margin-left: auto;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .status-rate {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            padding: 5px 9px;
-            border-radius: 2px;
-            color: #b8c0c8;
-            border: 1px solid #4a5560;
-            background: rgba(24, 29, 35, 0.92);
-            white-space: nowrap;
         }
 
         button,
@@ -123,25 +103,32 @@
             font-size: 12px;
         }
 
-        button {
+        .topbar95 button {
             padding: 7px 12px;
-            background: #2b323a;
-            color: #fff;
-            border: 1px solid #596571;
-            border-radius: 2px;
+            background: #d6dbe1;
+            color: #12171c;
+            border-top: 2px solid #f6f9fc;
+            border-left: 2px solid #f6f9fc;
+            border-right: 2px solid #6f7781;
+            border-bottom: 2px solid #6f7781;
+            border-radius: 0;
             cursor: pointer;
             font-weight: 700;
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            letter-spacing: 0;
+            text-transform: none;
+            box-shadow: none;
         }
 
-        button:hover {
-            background: #343d47;
+        .topbar95 button:hover {
+            background: #e0e5ea;
         }
 
-        button:active {
-            background: #252b32;
+        .topbar95 button:active {
+            border-top: 2px solid #6f7781;
+            border-left: 2px solid #6f7781;
+            border-right: 2px solid #f6f9fc;
+            border-bottom: 2px solid #f6f9fc;
+            background: #c8ced5;
         }
 
         button:disabled {
@@ -149,29 +136,220 @@
             cursor: not-allowed;
         }
 
-        select {
+        .topbar95 select {
             padding: 7px;
-            background: #1f252c;
-            color: #e1e5ea;
-            border: 1px solid #444f5a;
-            border-radius: 2px;
+            background: #f0f3f6;
+            color: #10161b;
+            border-top: 2px solid #6f7781;
+            border-left: 2px solid #6f7781;
+            border-right: 2px solid #f6f9fc;
+            border-bottom: 2px solid #f6f9fc;
+            border-radius: 0;
         }
 
         .switch-wrap {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            color: #cdd3da;
+            color: #1f2932;
             font-size: 12px;
             padding: 4px 7px;
-            border-radius: 2px;
-            border: 1px solid #3d4751;
-            background: rgba(24, 29, 35, 0.9);
+            border-radius: 0;
+            border-top: 1px solid #6f7781;
+            border-left: 1px solid #6f7781;
+            border-right: 1px solid #f6f9fc;
+            border-bottom: 1px solid #f6f9fc;
+            background: #d6dbe1;
+        }
+
+        .topbar95 .status {
+            color: #131920;
+            background: #d6dbe1;
+            border-top: 1px solid #6f7781;
+            border-left: 1px solid #6f7781;
+            border-right: 1px solid #f6f9fc;
+            border-bottom: 1px solid #f6f9fc;
+        }
+
+        .modal95-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 10, 14, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            padding: 18px;
+        }
+
+        .modal95-overlay.hidden {
+            display: none;
+        }
+
+        .modal95-window {
+            width: min(760px, 96vw);
+            max-height: min(86vh, 820px);
+            overflow: auto;
+            background: #bcc2ca;
+            border-top: 2px solid #f3f7fb;
+            border-left: 2px solid #f3f7fb;
+            border-right: 2px solid #717983;
+            border-bottom: 2px solid #717983;
+            color: #121820;
+        }
+
+        .modal95-titlebar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: linear-gradient(90deg, #1a5a90, #376ea1);
+            color: #f2f7fb;
+            padding: 4px 6px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .modal95-close {
+            width: 24px;
+            min-width: 24px;
+            height: 22px;
+            padding: 0;
+            background: #d6dbe1;
+            color: #11171b;
+            border-top: 2px solid #f6f9fc;
+            border-left: 2px solid #f6f9fc;
+            border-right: 2px solid #6f7781;
+            border-bottom: 2px solid #6f7781;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .modal95-content {
+            padding: 12px;
+        }
+
+        .specs-card95 {
+            background: #d7dce2;
+            border-top: 1px solid #6f7781;
+            border-left: 1px solid #6f7781;
+            border-right: 1px solid #f6f9fc;
+            border-bottom: 1px solid #f6f9fc;
+            padding: 10px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .specs-card95 h3 {
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #1a2128;
+        }
+
+        .info-page95 {
+            display: grid;
+            gap: 10px;
+        }
+
+        .info-card95 {
+            background: #d7dce2;
+            border-top: 1px solid #6f7781;
+            border-left: 1px solid #6f7781;
+            border-right: 1px solid #f6f9fc;
+            border-bottom: 1px solid #f6f9fc;
+            padding: 10px;
+            color: #121820;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .info-card95 h3 {
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #1a2128;
+        }
+
+        .info-card95 .info-line {
+            margin-bottom: 7px;
+            padding: 4px 6px;
+            border: 1px solid #a0aab5;
+            background: #e8edf2;
+        }
+
+        .info-card95 .label {
+            color: #25313b;
+            font-weight: 600;
+        }
+
+        .info-card95 .value {
+            color: #121921;
+            font-weight: 700;
+        }
+
+        .info-list95 {
+            display: grid;
+            gap: 6px;
+        }
+
+        .info-row95 {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1px solid #a0aab5;
+            background: #e8edf2;
+            padding: 6px 8px;
+        }
+
+        .info-row95 .k {
+            color: #25313b;
+            font-weight: 600;
+        }
+
+        .info-row95 .v {
+            color: #121921;
+            text-align: right;
+            font-weight: 700;
+        }
+
+        .specs-card95 .info-line {
+            margin-bottom: 7px;
+            padding: 4px 6px;
+            border: 1px solid #a0aab5;
+            background: #e8edf2;
+        }
+
+        .specs-card95 .label {
+            color: #25313b;
+            font-weight: 600;
+        }
+
+        .specs-card95 .value {
+            color: #121921;
+            font-weight: 700;
+        }
+
+        .specs-card95 .info-line.header-row {
+            background: #d9e0e7;
+            border-bottom: 2px solid #7f8a96;
+        }
+
+        .specs-card95 .info-line.mode-row {
+            font-size: 12px;
+            background: #e3e8ed;
+            border-bottom: 1px solid #8f99a4;
+        }
+
+        .specs-card95 .info-line.warn-row {
+            background: #f7dde1;
+            border: 1px solid #c68690;
+            margin-top: 8px;
         }
 
         .scope-view {
             display: grid;
-            grid-template-columns: 96px 1fr;
+            grid-template-columns: 124px minmax(0, 1fr) auto;
             gap: 10px;
             min-height: 0;
         }
@@ -184,6 +362,30 @@
             min-height: 0;
         }
 
+        .legend.logic-mode .legend-row {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .legend.scope-mode .legend-row {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .legend.logic-mode .legend-row {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .legend.scope-mode .legend-row {
+            display: block;
+            margin-bottom: 6px;
+        }
+
         .legend-item {
             display: flex;
             align-items: center;
@@ -194,6 +396,26 @@
             cursor: pointer;
             border: 1px solid transparent;
             transition: 120ms ease;
+        }
+
+        .legend.logic-mode .legend-item {
+            flex: 0 0 calc(50% - 3px);
+            max-width: calc(50% - 3px);
+            background: rgba(16, 20, 26, 0.92);
+            border-color: rgba(124, 210, 188, 0.22);
+        }
+
+        .legend.scope-mode .legend-item {
+            width: 100%;
+            flex: 1 1 auto;
+            max-width: none;
+        }
+
+        .legend-row {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
+            margin-bottom: 6px;
         }
 
         .legend-item:hover {
@@ -230,6 +452,37 @@
             margin-top: 2px;
         }
 
+        .probe-chip {
+            min-width: 86px;
+            padding: 6px 8px;
+            border-radius: 2px;
+            border: 1px solid #495563;
+            background: rgba(20, 25, 31, 0.95);
+            color: #d7dfe8;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .legend.logic-mode .probe-chip {
+            flex: 0 0 calc(50% - 3px);
+            max-width: calc(50% - 3px);
+            min-width: 0;
+            min-height: 32px;
+            background: rgba(15, 27, 20, 0.95);
+            border-color: #2c6748;
+            color: #9ff3c9;
+        }
+
+        .legend.scope-mode .probe-chip {
+            display: none;
+        }
+
         .legend-color {
             width: 16px;
             height: 16px;
@@ -247,11 +500,256 @@
             height: 100%;
         }
 
+        /* ── Right trigger/timebase panel ──────────────────────────── */
+        .trig-panel {
+            width: 172px;
+            min-height: 0;
+            overflow-y: auto;
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 3px;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            font-size: 11px;
+            transition: width 0.15s ease;
+        }
+        .trig-panel.collapsed {
+            width: 28px;
+            overflow: hidden;
+        }
+        .trig-panel.collapsed .trig-panel-body {
+            display: none;
+        }
+        .trig-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 7px;
+            background: #1a2028;
+            border-bottom: 1px solid var(--panel-border);
+            cursor: pointer;
+            user-select: none;
+            gap: 4px;
+        }
+        .trig-panel-header span {
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 10px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .trig-panel-toggle {
+            color: var(--text-dim);
+            font-size: 14px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .trig-panel-body {
+            padding: 8px 7px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .trig-section {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .trig-section-title {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            border-bottom: 1px solid #2a323b;
+            padding-bottom: 3px;
+            margin-bottom: 2px;
+        }
+        .trig-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+        .trig-row label {
+            color: var(--text-dim);
+            font-size: 10px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .trig-panel select,
+        .trig-panel input[type="range"] {
+            font-family: inherit;
+            font-size: 10px;
+            width: 100%;
+            max-width: 100px;
+        }
+        .trig-panel select {
+            padding: 3px 4px;
+            background: #0f1419;
+            color: var(--text);
+            border: 1px solid #3a434c;
+            border-radius: 2px;
+        }
+        .trig-panel select:disabled,
+        .trig-panel input:disabled {
+            opacity: 0.4;
+        }
+        .trig-level-val {
+            font-size: 10px;
+            color: var(--accent);
+            font-weight: 600;
+            white-space: nowrap;
+            min-width: 56px;
+            text-align: right;
+        }
+        .trig-status-box {
+            padding: 5px 7px;
+            background: #070d12;
+            border: 1px solid #2a323b;
+            border-radius: 2px;
+        }
+        .trig-status-led {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3a434c;
+            margin-right: 5px;
+            vertical-align: middle;
+            transition: background 0.12s, box-shadow 0.12s;
+        }
+        .trig-status-led.armed {
+            background: #f5a623;
+            box-shadow: 0 0 6px #f5a623;
+        }
+        .trig-status-led.fired {
+            background: var(--ok);
+            box-shadow: 0 0 8px var(--ok);
+        }
+        .trig-status-text {
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+        .trig-count {
+            font-size: 10px;
+            color: var(--accent);
+            font-weight: 700;
+            display: block;
+            margin-top: 3px;
+        }
+        .trig-source-badge {
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .trig-source-badge.hw  { background: #1c3a4a; color: #7fd3bc; }
+        .trig-source-badge.sw  { background: #3a2e1a; color: #f5a623; }
+        .trig-source-badge.auto { background: #1f2830; color: #9aa2ab; }
+
+        .display-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+
+        .logic-pane,
+        .scope-pane {
+            position: relative;
+            min-width: 0;
+            min-height: 0;
+            height: 100%;
+        }
+
+        .logic-pane {
+            border-right: 1px solid #3a434c;
+            background: #050910;
+        }
+
+        .scope-pane {
+            background: #02060b;
+        }
+
+        .scope-scale-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .scale-ref-tag {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            padding: 3px 7px;
+            border: 1px solid rgba(165, 188, 212, 0.72);
+            background: rgba(5, 11, 18, 0.88);
+            color: #d7e9fb;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            text-shadow: 0 0 4px rgba(190, 220, 248, 0.45);
+        }
+
+        .scale-right-legend {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: grid;
+            gap: 4px;
+            max-height: calc(100% - 52px);
+            overflow: hidden;
+        }
+
+        .scale-chip {
+            min-width: 138px;
+            padding: 3px 7px;
+            border: 1px solid rgba(165, 188, 212, 0.62);
+            background: rgba(6, 12, 20, 0.9);
+            font-size: 10px;
+            font-weight: 700;
+            text-shadow: 0 0 4px currentColor;
+            white-space: nowrap;
+        }
+
+        .scale-time-tag {
+            position: absolute;
+            left: 50%;
+            bottom: 8px;
+            transform: translateX(-50%);
+            padding: 4px 10px;
+            border: 1px solid rgba(173, 198, 225, 0.82);
+            background: rgba(6, 12, 20, 0.92);
+            color: #deedfc;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            text-shadow: 0 0 4px rgba(190, 220, 248, 0.45);
+        }
+
+        .scope-scale-overlay.hc .scale-ref-tag,
+        .scope-scale-overlay.hc .scale-chip,
+        .scope-scale-overlay.hc .scale-time-tag {
+            border-color: rgba(235, 245, 255, 0.98);
+            background: rgba(2, 6, 10, 0.96);
+            box-shadow: 0 0 0 1px rgba(235, 245, 255, 0.32), 0 0 10px rgba(168, 210, 250, 0.28);
+        }
+
         canvas {
             display: block;
             width: 100%;
             height: 100%;
             background: #02060b;
+        }
+
+        #logicCanvas {
+            background: #040913;
         }
 
         .info {
@@ -291,9 +789,9 @@
             justify-content: space-between;
             gap: 12px;
             border: 1px solid #39414a;
-            background: rgba(18, 22, 28, 0.84);
             border-radius: 2px;
             padding: 6px 8px;
+            background: rgba(18, 23, 29, 0.7);
         }
 
         .feature-row .k {
@@ -306,39 +804,15 @@
             font-weight: 700;
         }
 
-        .feature-row.placeholder .v {
-            opacity: 0.7;
-            font-weight: 600;
-            font-style: italic;
-        }
-
         .info-box {
             padding: 10px;
             font-size: 12px;
         }
 
         .info-box h3 {
+            margin-bottom: 8px;
             font-size: 13px;
             color: #c9d0d8;
-        }
-
-        .info-box-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .mini-btn {
-            padding: 4px 8px;
-            font-size: 10px;
-            border-radius: 2px;
-            text-transform: none;
-            letter-spacing: 0;
-        }
-
-        .specs-panel.hidden {
-            display: none;
         }
 
         .live-channel-display {
@@ -350,51 +824,6 @@
             margin-top: 10px;
         }
 
-        .self-test-panel {
-            background: var(--panel);
-            border: 1px solid var(--panel-border);
-            border-radius: 3px;
-            padding: 8px 12px;
-            margin-top: 10px;
-            font-family: 'IBM Plex Mono', monospace;
-            font-size: 11px;
-            color: #9aa2ab;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .self-test-panel .st-label {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: #6a737d;
-            flex-shrink: 0;
-        }
-
-        .self-test-panel .st-value {
-            color: #dbe1e8;
-            font-weight: 600;
-        }
-
-        .self-test-panel .st-pass {
-            color: #2ecc71;
-        }
-
-        .self-test-panel .st-warn {
-            color: #f39c12;
-        }
-
-        .self-test-panel .st-fail {
-            color: #e74c3c;
-        }
-
-        .self-test-panel .st-measuring {
-            color: #6a737d;
-            font-style: italic;
-        }
-
         .live-channel-display table tr {
             border-bottom: 1px solid rgba(61, 71, 81, 0.5);
         }
@@ -404,7 +833,7 @@
         }
 
         .live-channel-display table td {
-            padding: 4px 5px;
+            padding: 5px 6px;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
@@ -426,9 +855,61 @@
             text-align: right;
         }
 
+        .status-line95 {
+            background: #bcc2ca;
+            border-top: 2px solid #eff3f6;
+            border-left: 2px solid #eff3f6;
+            border-right: 2px solid #707880;
+            border-bottom: 2px solid #707880;
+            padding: 4px;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+            font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+            font-size: 11px;
+            color: #0c1116;
+            margin-top: 10px;
+        }
+
+        .status-cell95 {
+            min-height: 22px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            background: #d4d9df;
+            border-top: 1px solid #6f7780;
+            border-left: 1px solid #6f7780;
+            border-right: 1px solid #f4f7fa;
+            border-bottom: 1px solid #f4f7fa;
+        }
+
+        .status-key95 {
+            color: #2f3740;
+        }
+
+        .status-val95 {
+            color: #0a0f13;
+            font-weight: 700;
+            min-width: 40px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
         @media (max-width: 900px) {
             .scope-view {
                 grid-template-columns: 1fr;
+            }
+
+            .display-split {
+                grid-template-columns: 1fr;
+                grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            }
+
+            .logic-pane {
+                border-right: none;
+                border-bottom: 1px solid #3a434c;
             }
 
             .legend {
@@ -453,12 +934,16 @@
             .status-inline {
                 margin-left: 0;
             }
+
+            .status-line95 {
+                justify-content: flex-start;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="controls">
+        <div class="controls topbar95">
             <div class="control-group">
                 <button id="connectBtn" onclick="connect()">Connect</button>
                 <button id="startBtn" onclick="startStream()" disabled>Run</button>
@@ -467,116 +952,210 @@
             </div>
 
             <div class="control-group">
-                <select id="rateSelect">
-                    <option>Rate (Sa/s)</option>
-                    <option value="440">440</option>
-                    <option value="220">220</option>
-                    <option value="88">88</option>
-                    <option value="44">44</option>
-                    <option value="22">22</option>
+                <select id="topMenuSelect" aria-label="Top menu">
+                    <option value="">Menu</option>
+                    <option value="info">Info Page...</option>
+                    <option value="specs">Specs vs Measured...</option>
                 </select>
-                <select id="modeSelect" onchange="syncTriggerControls()">
-                    <option value="roll">Roll</option>
-                    <option value="burst">Burst Trigger</option>
-                </select>
-                <select id="demoPatternSelect" style="display:none;" aria-label="Demo pattern"></select>
-                <select id="nsPerDivSelect" disabled>
-                    <option value="200000">200 us/div</option>
-                    <option value="500000" selected>500 us/div</option>
-                    <option value="1000000">1 ms/div</option>
-                    <option value="2000000">2 ms/div</option>
-                    <option value="5000000">5 ms/div</option>
-                </select>
-                <select id="triggerChSelect" disabled>
-                    <option value="1">Trig CH1</option>
-                    <option value="2">Trig CH2</option>
-                    <option value="3">Trig CH3</option>
-                    <option value="4">Trig CH4</option>
-                    <option value="5">Trig CH5</option>
-                    <option value="6">Trig CH6</option>
-                    <option value="7">Trig CH7</option>
-                    <option value="8">Trig CH8</option>
-                </select>
-                <select id="triggerSlopeSelect" disabled>
-                    <option value="rising">Rising</option>
-                    <option value="falling">Falling</option>
-                </select>
-                <label class="switch-wrap"><input id="freeRunCheckbox" type="checkbox" checked> Auto</label>
-                <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
-                    <label style="white-space: nowrap; font-size: 11px; color: #9aa2ab;">Level:</label>
-                    <input id="triggerLevelSlider" type="range" min="0" max="4095" value="2048" disabled 
-                        style="flex: 0 1 120px; height: 24px; cursor: pointer;" />
-                    <span id="triggerLevelDisplay" style="white-space: nowrap; font-size: 11px; color: #7fd3bc; font-weight: 500; min-width: 70px;" title="ADC value and estimated voltage">2048 (0.0V)</span>
-                </div>
+                <label class="switch-wrap" style="gap: 6px;">
+                    Split
+                    <input id="legendSplitSlider" type="range" min="10" max="90" value="50" aria-label="Legend split percentage" />
+                    <span id="legendSplitValue" style="min-width: 34px; text-align: right;">50%</span>
+                </label>
+                <label class="switch-wrap"><input id="highContrastScaleCheckbox" type="checkbox" checked> High Contrast Scale</label>
             </div>
 
-            <div class="status-inline">
-                <div class="status disconnected" id="status">Disconnected</div>
-                <div class="status-rate" id="statusRate">Rate: -</div>
             </div>
+
+            <div class="status disconnected status-inline" id="status">Disconnected</div>
         </div>
 
         <div class="scope-view">
             <div class="legend" id="legend"></div>
             <div class="scope-shell">
-                <canvas id="scopeCanvas"></canvas>
+                <div class="display-split">
+                    <div class="logic-pane">
+                        <canvas id="logicCanvas"></canvas>
+                    </div>
+                    <div class="scope-pane">
+                        <canvas id="scopeCanvas"></canvas>
+                        <div class="scope-scale-overlay" aria-hidden="true">
+                            <div id="scaleRefTag" class="scale-ref-tag">REF --</div>
+                            <div id="scaleRightLegend" class="scale-right-legend"></div>
+                            <div id="scaleTimeTag" class="scale-time-tag">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Right trigger / timebase panel ────────────────── -->
+            <div class="trig-panel" id="trigPanel">
+                <div class="trig-panel-header" onclick="toggleTrigPanel()">
+                    <span id="trigPanelLabel">TRIG</span>
+                    <span class="trig-panel-toggle" id="trigPanelArrow">◀</span>
+                </div>
+                <div class="trig-panel-body">
+
+                    <!-- Timebase section -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">Timebase</div>
+                        <div class="trig-row">
+                            <label>Mode</label>
+                            <select id="modeSelect" onchange="syncTriggerControls()">
+                                <option value="roll">Roll</option>
+                                <option value="burst">Burst</option>
+                            </select>
+                        </div>
+                        <div class="trig-row" id="rateRow">
+                            <label>Rate</label>
+                            <select id="rateSelect">
+                                <option value="440">440 Sa/s</option>
+                                <option value="220">220</option>
+                                <option value="88">88</option>
+                                <option value="44">44</option>
+                                <option value="22">22</option>
+                            </select>
+                        </div>
+                        <div class="trig-row" id="nsDivRow" style="display:none;">
+                            <label>t/div</label>
+                            <select id="nsPerDivSelect" disabled>
+                                <option value="200000">200 us</option>
+                                <option value="500000" selected>500 us</option>
+                                <option value="1000000">1 ms</option>
+                                <option value="2000000">2 ms</option>
+                                <option value="5000000">5 ms</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Trigger section -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">Trigger</div>
+                        <div class="trig-row">
+                            <label>Auto</label>
+                            <label class="switch-wrap" style="background:none;border:none;padding:0;">
+                                <input id="freeRunCheckbox" type="checkbox" checked onchange="syncTriggerControls()">
+                            </label>
+                        </div>
+                        <div class="trig-row">
+                            <label>Source</label>
+                            <select id="triggerChSelect">
+                                <option value="1">CH1</option>
+                                <option value="2">CH2</option>
+                                <option value="3">CH3</option>
+                                <option value="4">CH4</option>
+                                <option value="5">CH5</option>
+                                <option value="6">CH6</option>
+                                <option value="7">CH7</option>
+                                <option value="8">CH8</option>
+                            </select>
+                        </div>
+                        <div class="trig-row">
+                            <label>Slope</label>
+                            <select id="triggerSlopeSelect">
+                                <option value="rising">Rising ↑</option>
+                                <option value="falling">Falling ↓</option>
+                            </select>
+                        </div>
+                        <div class="trig-row">
+                            <label>Holdoff</label>
+                            <select id="triggerHoldoffSelect">
+                                <option value="5">5 Sa</option>
+                                <option value="10">10 Sa</option>
+                                <option value="20" selected>20 Sa</option>
+                                <option value="50">50 Sa</option>
+                                <option value="100">100 Sa</option>
+                            </select>
+                        </div>
+                        <div style="margin-top:2px;">
+                            <label style="font-size:10px;color:var(--text-dim);">Level</label>
+                            <input id="triggerLevelSlider" type="range" min="0" max="4095" value="2048"
+                                style="width:100%;margin:4px 0;" oninput="updateTriggerLevelDisplay()" />
+                            <span id="triggerLevelDisplay" class="trig-level-val">2048 (0.00V)</span>
+                        </div>
+                    </div>
+
+                    <!-- Trigger status -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">Status</div>
+                        <div class="trig-status-box">
+                            <span class="trig-status-led" id="trigLed"></span>
+                            <span class="trig-status-text" id="trigStatusText">Idle</span>
+                            <span class="trig-count" id="trigCount"></span>
+                            <span id="trigSourceBadge"></span>
+                        </div>
+                    </div>
+
+                </div>
             </div>
         </div>
 
-        <div class="info">
-            <div class="info-box">
-                <h3>Device Info</h3>
-                <div class="info-line">
-                    <span class="label">Channels:</span>
-                    <span class="value" id="infoChannels">-</span>
+        <div class="modal95-overlay hidden" id="infoModalOverlay" aria-hidden="true">
+            <div class="modal95-window" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+                <div class="modal95-titlebar">
+                    <span id="infoModalTitle">Info Page</span>
+                    <button class="modal95-close" id="closeInfoModalBtn" type="button" aria-label="Close">X</button>
                 </div>
-                <div class="info-line">
-                    <span class="label">V/div:</span>
-                    <span class="value" id="infoVdiv">-</span>
-                </div>
-                <div class="info-line">
-                    <span class="label">Supported Rates:</span>
-                    <span class="value" id="infoValidRates">-</span>
+                <div class="modal95-content">
+                    <div class="info-page95">
+                        <div class="info-card95">
+                            <h3>Device Info</h3>
+                            <div class="info-line">
+                                <span class="label">Channels:</span>
+                                <span class="value" id="infoChannels">-</span>
+                            </div>
+                            <div class="info-line">
+                                <span class="label">Sampling Rate:</span>
+                                <span class="value" id="infoRate">-</span>
+                            </div>
+                            <div class="info-line">
+                                <span class="label">Supported Rates:</span>
+                                <span class="value" id="infoValidRates">-</span>
+                            </div>
+                        </div>
+
+                        <div class="info-card95">
+                            <h3>Supported Now</h3>
+                            <div class="info-list95">
+                                <div class="info-row95">
+                                    <span class="k">Live Stream</span>
+                                    <span class="v">WebSocket JSON sample feed</span>
+                                </div>
+                                <div class="info-row95">
+                                    <span class="k">Channel View</span>
+                                    <span class="v">8 channels, toggle visibility</span>
+                                </div>
+                                <div class="info-row95">
+                                    <span class="k">Rate Control</span>
+                                    <span class="v" id="supportRates">22 to 440 Sa/s (UI preset)</span>
+                                </div>
+                                <div class="info-row95">
+                                    <span class="k">Trigger Mode</span>
+                                    <span class="v">Roll + burst trigger over WebSocket</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <div class="info-box">
-                <h3>Display</h3>
-                <div class="info-line">
-                    <span class="label">Samples:</span>
-                    <span class="value" id="infoSamples">0</span>
+        <div class="modal95-overlay hidden" id="specsModalOverlay" aria-hidden="true">
+            <div class="modal95-window" role="dialog" aria-modal="true" aria-labelledby="specsModalTitle">
+                <div class="modal95-titlebar">
+                    <span id="specsModalTitle">Specs vs Measured</span>
+                    <button class="modal95-close" id="closeSpecsModalBtn" type="button" aria-label="Close">X</button>
                 </div>
-                <div class="info-line">
-                    <span class="label">Status:</span>
-                    <span class="value" id="infoStatus">Idle</span>
-                </div>
-                <div class="info-line">
-                    <span class="label">Rate:</span>
-                    <span class="value" id="infoRate">-</span>
-                </div>
-                <div class="info-line">
-                    <span class="label">FPS:</span>
-                    <span class="value" id="infoFps">0</span>
-                </div>
-                <div class="info-line">
-                    <span class="label">Hover CH:</span>
-                    <span class="value" id="infoHover">Hover over CH button for details</span>
-                </div>
-            </div>
-
-            <div class="info-box">
-                <div class="info-box-header">
-                    <h3>Specs vs Measured</h3>
-                    <button id="specToggleBtn" class="mini-btn" aria-expanded="false" title="Show or hide Specs vs Measured panel">Show</button>
-                </div>
-                <div id="specsPanel" class="specs-panel hidden">
-                <div class="info-line" style="font-weight: 600; color: #b8c0c8; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid #3d4751;">
+                <div class="modal95-content">
+                    <div class="specs-card95">
+                <h3>Specs vs Measured</h3>
+                <div class="info-line header-row">
                     <span class="label">Specification</span>
                     <span class="value" style="text-align: right; width: 120px;">Spec / Measured</span>
                 </div>
-                <div class="info-line" style="font-size:10px; color:#7a8693; margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid #2c333b;">
+                <div class="info-line mode-row">
                     <span class="label" style="font-style:italic;">Two acquisition modes:</span>
-                    <span class="value" style="font-size:10px; color:#7a8693; white-space:nowrap;">Roll (8ch, ≤440 Sa/s) | Burst (≤2.4MSa/s, 1ch)</span>
+                    <span class="value" style="white-space:nowrap;">Roll (8ch, ≤440 Sa/s) | Burst (≤2.4MSa/s, 1ch)</span>
                 </div>
                 <div class="info-line">
                     <span class="label">Channels:</span>
@@ -602,107 +1181,50 @@
                     <span class="label">USB Bandwidth:</span>
                     <span class="value" id="specUSB" title="440 Sa/s × 8 ch × 2 bytes">1.5 MB/s / 6.9 KB/s</span>
                 </div>
-                <div class="info-line" style="background: rgba(255, 95, 114, 0.1); padding: 4px 6px; border-radius: 2px; margin-top: 6px;">
-                    <span class="label" style="color: #ffc3cb;">⚠ Notes:</span>
-                    <span class="value" id="specAnomalies" style="color: #ffc3cb; font-size: 11px; cursor:help;">Checking...</span>
+                <div class="info-line warn-row">
+                    <span class="label">⚠ Notes:</span>
+                    <span class="value" id="specAnomalies" style="font-size: 12px; cursor:help;">Checking...</span>
                 </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="feature-panels">
-            <div class="feature-box">
-                <h3>Supported Now</h3>
-                <div class="feature-list">
-                    <div class="feature-row">
-                        <span class="k">Live Stream</span>
-                        <span class="v">WebSocket JSON sample feed</span>
-                    </div>
-                    <div class="feature-row">
-                        <span class="k">Channel View</span>
-                        <span class="v">8 channels, toggle visibility</span>
-                    </div>
-                    <div class="feature-row">
-                        <span class="k">Rate Control</span>
-                        <span class="v" id="supportRates">22 to 440 Sa/s (UI preset)</span>
-                    </div>
-                    <div class="feature-row">
-                        <span class="k">Vertical Scales</span>
-                        <span class="v" id="supportVscales">0.02, 0.125, 1.0 V/div</span>
-                    </div>
-                    <div class="feature-row">
-                        <span class="k">Diagnostics</span>
-                        <span class="v">CLI + JSON channel diagnostics</span>
-                    </div>
-                    <div class="feature-row">
-                        <span class="k">Trigger Mode</span>
-                        <span class="v">Roll + burst trigger over WebSocket</span>
                     </div>
                 </div>
             </div>
-
-            <div class="feature-box">
-                <h3>Placeholders (Partially Unimplemented)</h3>
-                <div class="feature-list">
-                    <div class="feature-row placeholder">
-                        <span class="k">Advanced Triggers</span>
-                        <span class="v">Edge menu live, pulse-width and runt later</span>
-                    </div>
-                    <div class="feature-row placeholder">
-                        <span class="k">Measurements</span>
-                        <span class="v">Freq, duty, RMS, rise/fall</span>
-                    </div>
-                    <div class="feature-row placeholder">
-                        <span class="k">Math / FFT</span>
-                        <span class="v">CH1±CH2, spectrum pane</span>
-                    </div>
-                    <div class="feature-row placeholder">
-                        <span class="k">Persistence</span>
-                        <span class="v">Infinite/off/variable</span>
-                    </div>
-                    <div class="feature-row placeholder">
-                        <span class="k">Save/Recall</span>
-                        <span class="v">Screenshot + setup profiles</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div id="selfTestPanel" class="self-test-panel">
-            <span class="st-label">Sample Rate Self-Test</span>
-            <span id="selfTestStatus" class="st-measuring">Waiting for stream…</span>
         </div>
 
         <div class="live-channel-display">
             <h3 style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: #9aa2ab;">Channel Statistics</h3>
-            <table style="width: 100%; font-size: 11px; color: #dbe1e8; font-family: 'IBM Plex Mono', monospace; border-collapse: collapse; line-height: 1.4; table-layout: fixed;">
-                <colgroup>
-                    <col style="width: 5ch;">
-                    <col style="width: 8ch;">
-                    <col style="width: 10ch;">
-                    <col style="width: 10ch;">
-                    <col style="width: 10ch;">
-                    <col style="width: 10ch;">
-                    <col style="width: 10ch;">
-                    <col style="width: 10ch;">
-                    <col style="width: 8ch;">
-                </colgroup>
+            <table style="width: 100%; font-size: 11px; color: #dbe1e8; font-family: 'IBM Plex Mono', monospace; border-collapse: collapse; line-height: 1.4; table-layout: auto;">
                 <thead>
                     <tr style="border-bottom: 1px solid #3d4751; color: #9aa2ab;">
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">CH</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Status</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Last</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Vpp</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Avg</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Min</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Max</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Stdev</th>
-                        <th style="text-align: left; padding: 4px 5px; font-weight: 500;">Freq</th>
+                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">CH</th>
+                        <th style="text-align: left; padding: 4px 6px; font-weight: 500;">Status</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">V/div</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Last</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Vpp</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Avg</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Min</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Max</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Stdev</th>
+                        <th style="text-align: right; padding: 4px 6px; font-weight: 500;">Freq</th>
                     </tr>
                 </thead>
                 <tbody id="liveChannelTableBody" style="font-size: 11px;">
                 </tbody>
             </table>
+        </div>
+
+        <div class="status-line95" role="status" aria-label="Display status line">
+            <div class="status-cell95">
+                <span class="status-key95">Samples</span>
+                <span class="status-val95" id="infoSamples">0</span>
+            </div>
+            <div class="status-cell95">
+                <span class="status-key95">Status</span>
+                <span class="status-val95" id="infoStatus">Idle</span>
+            </div>
+            <div class="status-cell95">
+                <span class="status-key95">FPS</span>
+                <span class="status-val95" id="infoFps">0</span>
+            </div>
         </div>
     </div>
 
@@ -713,10 +1235,14 @@
         ];
 
         const HISTORY_SIZE = 700;
+        const STATS_UPDATE_INTERVAL_MS = 1000;
+        const ADC_LSB_VOLTS = 5.0 / 4096.0;
 
         let ws = null;
         let canvas = null;
         let ctx = null;
+        let logicCanvas = null;
+        let logicCtx = null;
         let isStreaming = false;
         let isPaused = false;
         let selectedChannels = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
@@ -728,18 +1254,17 @@
         let drawPulse = 0;
         let sampleCount = 0;
         let channelLiveValues = Array(8).fill(null);
+        let lastStatsUpdateMs = 0;
         let streamWatchdog = null;
         let autoConnectTimer = null;
         let connectInProgress = false;
-        let hoveredChannel = null;
-        let isDemoMode = false;
-
-        // Self-test state
-        let selfTestTimer = null;
-        let selfTestStartSample = 0;
-        let selfTestStartTime = 0;
-        let selfTestDone = false;
-        const SELF_TEST_DURATION_MS = 1000;
+        let channelVdivs = Array(8).fill(1.0);
+        let channelProbeTypes = Array(8).fill("LOGIC");
+        let highContrastScale = true;
+        const VDIV_STEPS = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0];
+        let legendSplitPct = 50;
+    let trigEventCount = 0;
+    let trigLedTimer = null;
 
         // Vendor specifications for Hantek 1008C
         const vendorSpecs = {
@@ -778,6 +1303,69 @@
             if (hz >= 1000000) return (hz / 1000000).toFixed(2) + ' MHz';
             if (hz >= 1000) return (hz / 1000).toFixed(1) + ' kHz';
             return hz.toFixed(0) + ' Hz';
+        }
+
+        function formatVoltageDiv(v) {
+            if (!Number.isFinite(v) || v <= 0) return "-";
+            return v < 1 ? `${(v * 1000).toFixed(0)} mV/div` : `${v.toFixed(v < 10 ? 1 : 0)} V/div`;
+        }
+
+        function formatTimeDiv(seconds) {
+            if (!Number.isFinite(seconds) || seconds <= 0) return "-";
+            if (seconds >= 1) return `${seconds.toFixed(seconds >= 10 ? 0 : 2)} s/div`;
+            if (seconds >= 1e-3) return `${(seconds * 1e3).toFixed(seconds >= 10e-3 ? 1 : 2)} ms/div`;
+            if (seconds >= 1e-6) return `${(seconds * 1e6).toFixed(seconds >= 10e-6 ? 1 : 2)} us/div`;
+            return `${(seconds * 1e9).toFixed(0)} ns/div`;
+        }
+
+        function getCurrentTimePerDivSeconds() {
+            const mode = document.getElementById("modeSelect")?.value || "roll";
+            if (mode === "burst") {
+                const ns = parseInt(document.getElementById("nsPerDivSelect")?.value, 10) || 500000;
+                return ns / 1e9;
+            }
+            const rate = getCurrentMeasuredRate();
+            if (!Number.isFinite(rate) || rate <= 0) return 0;
+            // Full width displays HISTORY_SIZE samples; assume classic 10 horizontal divisions.
+            return (HISTORY_SIZE / rate) / 10;
+        }
+
+        function updateScaleOverlay() {
+            const refEl = document.getElementById("scaleRefTag");
+            const rightEl = document.getElementById("scaleRightLegend");
+            const timeEl = document.getElementById("scaleTimeTag");
+            const overlayEl = document.querySelector(".scope-scale-overlay");
+            if (!refEl || !rightEl || !timeEl) return;
+
+            const enabledChannels = Array.from(selectedChannels).sort((a, b) => a - b);
+            const refCh = enabledChannels[0];
+            const mode = document.getElementById("modeSelect")?.value || "roll";
+            const tDiv = getCurrentTimePerDivSeconds();
+
+            if (refCh == null) {
+                refEl.textContent = "REF --";
+                refEl.style.color = "#d7e9fb";
+                rightEl.innerHTML = "";
+            } else {
+                refEl.textContent = `REF CH${refCh + 1} ${formatVoltageDiv(channelVdivs[refCh] || 1.0)}`;
+                refEl.style.color = colors[refCh] || "#d7e9fb";
+
+                rightEl.innerHTML = enabledChannels
+                    .slice(0, 8)
+                    .map((ch) => `<div class=\"scale-chip\" style=\"color:${colors[ch]}\">CH${ch + 1} ${formatVoltageDiv(channelVdivs[ch] || 1.0)}</div>`)
+                    .join("");
+            }
+
+            if (overlayEl) {
+                overlayEl.classList.toggle("hc", highContrastScale);
+            }
+
+            timeEl.textContent = `${mode.toUpperCase()}  ${formatTimeDiv(tDiv)}   |   Span ${formatTimeDiv(tDiv * 10)}`;
+        }
+
+        function setHighContrastScale(enabled) {
+            highContrastScale = Boolean(enabled);
+            updateScaleOverlay();
         }
 
         function getCurrentMeasuredRate() {
@@ -872,48 +1460,35 @@
 
         function syncTriggerControls() {
             const burst = document.getElementById("modeSelect").value === "burst";
+            const freeRun = document.getElementById("freeRunCheckbox").checked;
+            // Timebase rows
+            document.getElementById("rateRow").style.display = burst ? "none" : "";
+            document.getElementById("nsDivRow").style.display = burst ? "" : "none";
             document.getElementById("rateSelect").disabled = isStreaming || burst;
             document.getElementById("nsPerDivSelect").disabled = !burst || isStreaming;
-            document.getElementById("triggerChSelect").disabled = !burst || isStreaming;
-            document.getElementById("triggerSlopeSelect").disabled = !burst || isStreaming;
-            document.getElementById("freeRunCheckbox").disabled = !burst || isStreaming;
-            document.getElementById("triggerLevelSlider").disabled = !burst || isStreaming;
-            const demoPatternSelect = document.getElementById("demoPatternSelect");
-            if (demoPatternSelect) {
-                demoPatternSelect.disabled = !isDemoMode || isStreaming;
+            // Trigger controls: enabled for both modes when not streaming (disabled while streaming)
+            // In roll mode, software trigger is used; in burst, hardware trigger is used
+            const trigLocked = isStreaming;
+            document.getElementById("triggerChSelect").disabled = trigLocked || freeRun;
+            document.getElementById("triggerSlopeSelect").disabled = trigLocked || freeRun;
+            document.getElementById("triggerLevelSlider").disabled = trigLocked || freeRun;
+            document.getElementById("triggerHoldoffSelect").disabled = trigLocked || freeRun || burst;
+            // Trigger status badge
+            const badge = document.getElementById("trigSourceBadge");
+            if (freeRun) {
+                badge.innerHTML = '<span class="trig-source-badge auto">Auto</span>';
+            } else if (burst) {
+                badge.innerHTML = '<span class="trig-source-badge hw">HW</span>';
+            } else {
+                badge.innerHTML = '<span class="trig-source-badge sw">SW</span>';
             }
-        }
-
-        function syncDemoPatternControl(patterns, selectedPattern) {
-            const select = document.getElementById("demoPatternSelect");
-            if (!select) return;
-
-            if (!isDemoMode || !patterns?.length) {
-                select.innerHTML = "";
-                select.style.display = "none";
-                return;
-            }
-
-            select.innerHTML = "";
-            for (const pattern of patterns) {
-                const option = document.createElement("option");
-                option.value = pattern;
-                option.textContent = pattern === "high-speed" ? "High Speed" : "Sine";
-                if (pattern === selectedPattern) {
-                    option.selected = true;
-                }
-                select.appendChild(option);
-            }
-            select.style.display = "inline-block";
         }
 
         function updateTriggerLevelDisplay() {
             const slider = document.getElementById("triggerLevelSlider");
             const display = document.getElementById("triggerLevelDisplay");
             if (!slider || !display) return;
-            
             const adcValue = parseInt(slider.value, 10);
-            // Estimate voltage: assume 0 ADC = -2.5V, 4095 ADC = +2.5V (12-bit centered)
             const voltage = (adcValue / 4095) * 5.0 - 2.5;
             display.textContent = `${adcValue} (${voltage.toFixed(2)}V)`;
         }
@@ -926,25 +1501,44 @@
                 channels: Array.from(selectedChannels).sort((a, b) => a - b).map((ch) => ch + 1),
             };
 
-            if (isDemoMode) {
-                const demoPattern = document.getElementById("demoPatternSelect")?.value;
-                if (demoPattern) {
-                    payload.demo_pattern = demoPattern;
-                }
-            }
-
             if (mode === "burst") {
                 payload.ns_per_div = parseInt(document.getElementById("nsPerDivSelect").value, 10) || 500000;
                 payload.vscale = 1.0;
-                payload.trigger_ch = parseInt(document.getElementById("triggerChSelect").value, 10) || 1;
-                payload.slope = document.getElementById("triggerSlopeSelect").value || "rising";
-                payload.trigger_level = parseInt(document.getElementById("triggerLevelSlider").value, 10) || 2048;
-                payload.free_run = document.getElementById("freeRunCheckbox").checked;
-            } else {
+            }
+            // Trigger params sent for both modes — server decides SW vs HW based on mode
+            payload.trigger_ch = parseInt(document.getElementById("triggerChSelect").value, 10) || 1;
+            payload.slope = document.getElementById("triggerSlopeSelect").value || "rising";
+            payload.trigger_level = parseInt(document.getElementById("triggerLevelSlider").value, 10) || 2048;
+            payload.free_run = document.getElementById("freeRunCheckbox").checked;
+            payload.holdoff = parseInt(document.getElementById("triggerHoldoffSelect").value, 10) || 20;
+            if (mode === "roll") {
                 payload.rate = parseFloat(document.getElementById("rateSelect").value) || 440;
             }
 
             return payload;
+        }
+
+        function setTrigLed(state) {
+            // state: "idle" | "armed" | "fired" | "auto"
+            const led = document.getElementById("trigLed");
+            const txt = document.getElementById("trigStatusText");
+            if (!led) return;
+            led.classList.remove("armed", "fired");
+            if (state === "fired") { led.classList.add("fired"); }
+            else if (state === "armed") { led.classList.add("armed"); }
+            if (txt && state === "idle") { txt.textContent = "Idle"; }
+            if (txt && state === "armed") { txt.textContent = "Armed…"; }
+            if (txt && state === "auto") { txt.textContent = "Auto (free-run)"; }
+        }
+
+        function toggleTrigPanel() {
+            const panel = document.getElementById("trigPanel");
+            const arrow = document.getElementById("trigPanelArrow");
+            const label = document.getElementById("trigPanelLabel");
+            if (!panel) return;
+            const collapsed = panel.classList.toggle("collapsed");
+            if (arrow) arrow.textContent = collapsed ? "▶" : "◀";
+            if (label) label.style.display = collapsed ? "none" : "";
         }
 
         function updateBurstNsPerDivs(options) {
@@ -971,106 +1565,105 @@
         function initCanvas() {
             canvas = document.getElementById("scopeCanvas");
             ctx = canvas.getContext("2d");
+            logicCanvas = document.getElementById("logicCanvas");
+            logicCtx = logicCanvas.getContext("2d");
 
             resizeCanvas();
             updateLegend();
             updateSpecsDisplay();
-            document.getElementById("specToggleBtn").addEventListener("click", () => toggleSpecsPanel());
             window.addEventListener("resize", resizeCanvas);
             document.getElementById("rateSelect").addEventListener("change", updateSpecsDisplay);
             animationLoop();
         }
 
-        function toggleSpecsPanel(forceOpen = null) {
-            const panel = document.getElementById("specsPanel");
-            const btn = document.getElementById("specToggleBtn");
-            if (!panel || !btn) return;
-
-            const shouldOpen = forceOpen === null ? panel.classList.contains("hidden") : !!forceOpen;
-            panel.classList.toggle("hidden", !shouldOpen);
-            btn.textContent = shouldOpen ? "Hide" : "Show";
-            btn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+        function setSpecsModalOpen(open) {
+            const overlay = document.getElementById("specsModalOverlay");
+            if (!overlay) return;
+            overlay.classList.toggle("hidden", !open);
+            overlay.setAttribute("aria-hidden", open ? "false" : "true");
         }
 
-        function startSelfTest(expectedRate) {
-            if (selfTestTimer) {
-                clearTimeout(selfTestTimer);
-                selfTestTimer = null;
+        function setInfoModalOpen(open) {
+            const overlay = document.getElementById("infoModalOverlay");
+            if (!overlay) return;
+            overlay.classList.toggle("hidden", !open);
+            overlay.setAttribute("aria-hidden", open ? "false" : "true");
+        }
+
+        function initTopMenu() {
+            const menu = document.getElementById("topMenuSelect");
+            const closeSpecsBtn = document.getElementById("closeSpecsModalBtn");
+            const closeInfoBtn = document.getElementById("closeInfoModalBtn");
+            const specsOverlay = document.getElementById("specsModalOverlay");
+            const infoOverlay = document.getElementById("infoModalOverlay");
+
+            if (menu) {
+                menu.addEventListener("change", () => {
+                    if (menu.value === "info") {
+                        setInfoModalOpen(true);
+                    } else if (menu.value === "specs") {
+                        setSpecsModalOpen(true);
+                    }
+                    menu.value = "";
+                });
             }
-            selfTestDone = false;
-            selfTestStartSample = sampleCount;
-            selfTestStartTime = performance.now();
-            document.getElementById("selfTestStatus").className = "st-measuring";
-            document.getElementById("selfTestStatus").textContent =
-                `Measuring\u2026 (${(SELF_TEST_DURATION_MS / 1000).toFixed(0)}s at ${expectedRate} Sa/s)`;
 
-            selfTestTimer = setTimeout(() => {
-                const elapsed = (performance.now() - selfTestStartTime) / 1000;
-                const measured = (sampleCount - selfTestStartSample) / elapsed;
-                showSelfTestResult(expectedRate, measured, elapsed);
-                selfTestDone = true;
-                selfTestTimer = null;
-            }, SELF_TEST_DURATION_MS);
-        }
-
-        function updateRateReadout(rateText) {
-            const nextRate = rateText || "-";
-            document.getElementById("infoRate").textContent = nextRate;
-            document.getElementById("statusRate").textContent = `Rate: ${nextRate}`;
-        }
-
-        function clearWaveformState() {
-            for (let ch = 0; ch < 8; ch++) {
-                samples[ch] = [];
+            if (closeSpecsBtn) {
+                closeSpecsBtn.addEventListener("click", () => setSpecsModalOpen(false));
             }
-            channelLiveValues = Array(8).fill(null);
-            sampleCount = 0;
-            drawPulse = 1;
-            document.getElementById("infoSamples").textContent = "0";
-            updateHoverReadout(hoveredChannel);
-            updateLegend();
-            updateLiveChannelTable();
-        }
 
-        function showSelfTestResult(expected, measured, elapsed) {
-            const deviation = expected > 0 ? ((measured - expected) / expected) * 100 : 0;
-            const absDeviation = Math.abs(deviation);
-            const sign = deviation >= 0 ? "+" : "";
-            let cls, icon;
-            if (absDeviation <= 5) {
-                cls = "st-pass"; icon = "\u2713";
-            } else if (absDeviation <= 15) {
-                cls = "st-warn"; icon = "\u26A0";
-            } else {
-                cls = "st-fail"; icon = "\u2717";
+            if (closeInfoBtn) {
+                closeInfoBtn.addEventListener("click", () => setInfoModalOpen(false));
             }
-            const el = document.getElementById("selfTestStatus");
-            el.className = cls;
-            el.textContent =
-                `${icon} ${measured.toFixed(1)} Sa/s measured  \u2502  expected ${expected} Sa/s  \u2502  ${sign}${deviation.toFixed(1)}%  \u2502  over ${elapsed.toFixed(1)}s`;
-        }
 
-        function handleSelfTestResult(msg) {
-            // Use server-side measurement if provided
-            showSelfTestResult(msg.expected_rate, msg.achieved_rate, msg.duration_sec);
-            if (selfTestTimer) {
-                clearTimeout(selfTestTimer);
-                selfTestTimer = null;
+            if (specsOverlay) {
+                specsOverlay.addEventListener("click", (event) => {
+                    if (event.target === specsOverlay) {
+                        setSpecsModalOpen(false);
+                    }
+                });
             }
-            selfTestDone = true;
+
+            if (infoOverlay) {
+                infoOverlay.addEventListener("click", (event) => {
+                    if (event.target === infoOverlay) {
+                        setInfoModalOpen(false);
+                    }
+                });
+            }
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape") {
+                    setSpecsModalOpen(false);
+                    setInfoModalOpen(false);
+                }
+            });
         }
 
         function resizeCanvas() {
             canvas.width = canvas.offsetWidth;
             canvas.height = canvas.offsetHeight;
+            logicCanvas.width = logicCanvas.offsetWidth;
+            logicCanvas.height = logicCanvas.offsetHeight;
             drawBase(0, true);
+            drawWaveforms(0);
+            drawOverlayWaveforms(0);
+            updateScaleOverlay();
         }
 
         function updateLegend() {
             const legend = document.getElementById("legend");
             legend.innerHTML = "";
+            legend.classList.remove("scope-mode");
+            legend.classList.add("logic-mode");
+
+            const channelPct = Math.max(10, Math.min(90, Number(legendSplitPct) || 50));
+            const probePct = 100 - channelPct;
 
             for (let ch = 0; ch < 8; ch++) {
+                const row = document.createElement("div");
+                row.className = "legend-row";
+
                 const item = document.createElement("div");
                 item.className = "legend-item";
                 if (selectedChannels.has(ch)) {
@@ -1091,7 +1684,8 @@
 
                 const readout = document.createElement("span");
                 readout.className = "legend-readout";
-                readout.textContent = channelSummary(ch);
+                const vdiv = Number(channelVdivs[ch]);
+                readout.textContent = `V/div ${Number.isFinite(vdiv) ? vdiv.toFixed(2) : "-"}`;
 
                 text.appendChild(label);
                 text.appendChild(readout);
@@ -1099,16 +1693,30 @@
                 item.appendChild(color);
                 item.appendChild(text);
                 item.onclick = () => toggleChannel(ch);
-                item.onmouseenter = () => {
-                    hoveredChannel = ch;
-                    updateHoverReadout(ch);
-                };
-                item.onmouseleave = () => {
-                    hoveredChannel = null;
-                    updateHoverReadout(null);
-                };
-                legend.appendChild(item);
+
+                item.style.flex = `0 0 calc(${channelPct}% - 3px)`;
+                item.style.maxWidth = `calc(${channelPct}% - 3px)`;
+
+                const probe = document.createElement("div");
+                probe.className = "probe-chip";
+                probe.textContent = channelProbeTypes[ch] || "LOGIC";
+                probe.style.flex = `0 0 calc(${probePct}% - 3px)`;
+                probe.style.maxWidth = `calc(${probePct}% - 3px)`;
+
+                row.appendChild(item);
+                row.appendChild(probe);
+                legend.appendChild(row);
             }
+        }
+
+        function setLegendSplit(pct) {
+            const next = Math.max(10, Math.min(90, Number(pct) || 50));
+            legendSplitPct = next;
+            const valueEl = document.getElementById("legendSplitValue");
+            if (valueEl) {
+                valueEl.textContent = `${next}%`;
+            }
+            updateLegend();
         }
 
         function computeStdev(arr) {
@@ -1146,28 +1754,13 @@
             };
         }
 
-        function channelSummary(ch) {
-            const stats = getChannelStats(ch, 60);
-            if (!stats.hasData) {
-                return stats.live == null ? "no data" : `${stats.live.toFixed(3)} V`;
-            }
-            return `${stats.last.toFixed(3)} V | avg ${stats.mean.toFixed(3)} V | Vpp ${stats.p2p.toFixed(3)} V`;
-        }
-
-        function updateHoverReadout(ch) {
-            const el = document.getElementById("infoHover");
-            if (ch == null) {
-                el.textContent = "Hover over CH button for details";
-                return;
+        function isLsbDither(stats) {
+            if (!stats.hasData || stats.samples < 16) {
+                return false;
             }
 
-            const stats = getChannelStats(ch, 120);
-            if (!stats.hasData) {
-                el.textContent = stats.live == null ? `CH${ch + 1}: no data yet` : `CH${ch + 1}: ${stats.live.toFixed(3)} V`;
-                return;
-            }
-
-            el.textContent = `CH${ch + 1}: last ${stats.last.toFixed(3)}V | avg ${stats.mean.toFixed(3)}V | min ${stats.min.toFixed(3)}V | max ${stats.max.toFixed(3)}V | σ ${stats.stdev.toFixed(3)}V`;
+            // Consider tiny random movement around one quantization step as LSB dither.
+            return stats.stdev <= (ADC_LSB_VOLTS * 1.2) && stats.p2p <= (ADC_LSB_VOLTS * 3.0);
         }
 
         function updateLiveChannelTable() {
@@ -1177,7 +1770,12 @@
             
             for (let ch = 0; ch < 8; ch++) {
                 const stats = getChannelStats(ch, 60);
-                const status = selectedChannels.has(ch) ? "ON" : "OFF";
+                const dither = isLsbDither(stats);
+                const status = selectedChannels.has(ch)
+                    ? (dither ? "ON DTR" : "ON")
+                    : "OFF";
+                const vdiv = Number(channelVdivs[ch]);
+                const vdivText = Number.isFinite(vdiv) ? vdiv.toFixed(2) : "-";
                 
                 let value = "—";
                 let avgVal = "—";
@@ -1199,18 +1797,33 @@
                 
                 const row = document.createElement("tr");
                 row.innerHTML = `
-                    <td style="text-align: left; padding: 4px 5px; color: ${colors[ch]}; font-weight: 700; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis;"><b>Ch${ch + 1}</b></td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${status}</td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${value}</td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${p2p}</td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${avgVal}</td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${minVal}</td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${maxVal}</td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">${stdev}</td>
-                    <td style="text-align: left; padding: 4px 5px; overflow: hidden; text-overflow: ellipsis;">—</td>
+                    <td style="text-align: left; padding: 5px 6px; color: ${colors[ch]}; font-weight: 700; text-transform: uppercase;"><b>Ch${ch + 1}</b></td>
+                    <td style="text-align: left; padding: 5px 6px;">${status}</td>
+                    <td style="text-align: right; padding: 2px 4px;"><span style="display:inline-flex;align-items:center;gap:2px;"><button onclick="cycleVdiv(${ch},-1)" title="Decrease V/div" style="background:#1e2730;border:1px solid #3a434c;color:#9aa2ab;cursor:pointer;font-size:10px;line-height:1;padding:1px 4px;border-radius:2px;">−</button><span style="font-family:IBM Plex Mono,monospace;min-width:3.5em;text-align:center;">${vdivText}V</span><button onclick="cycleVdiv(${ch},1)" title="Increase V/div" style="background:#1e2730;border:1px solid #3a434c;color:#9aa2ab;cursor:pointer;font-size:10px;line-height:1;padding:1px 4px;border-radius:2px;">+</button></span></td>
+                    <td style="text-align: right; padding: 5px 6px;">${value}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${p2p}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${avgVal}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${minVal}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${maxVal}</td>
+                    <td style="text-align: right; padding: 5px 6px;">${stdev}</td>
+                    <td style="text-align: right; padding: 5px 6px;">—</td>
                 `;
                 el.appendChild(row);
             }
+        }
+
+        function cycleVdiv(ch, direction) {
+            const cur = channelVdivs[ch];
+            const idx = VDIV_STEPS.findIndex(v => Math.abs(v - cur) < 1e-9);
+            let next;
+            if (direction === -1) {
+                next = idx <= 0 ? VDIV_STEPS[0] : VDIV_STEPS[idx - 1];
+            } else {
+                next = idx < 0 || idx >= VDIV_STEPS.length - 1 ? VDIV_STEPS[VDIV_STEPS.length - 1] : VDIV_STEPS[idx + 1];
+            }
+            channelVdivs[ch] = next;
+            updateLegend();
+            updateLiveChannelTable();
         }
 
         function toggleChannel(ch) {
@@ -1224,6 +1837,15 @@
             updateLiveChannelTable();
         }
 
+        // Returns a round graticule step for a given per-half range and target number of divisions
+        function graticuleStep(halfRange, targetDivs) {
+            const raw = halfRange / targetDivs;
+            const mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+            const norm = raw / mag;
+            const nice = norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10;
+            return nice * mag;
+        }
+
         function drawBase(ts, forceClear = false) {
             const w = canvas.width;
             const h = canvas.height;
@@ -1232,52 +1854,341 @@
             ctx.fillStyle = "#0a0d12";
             ctx.fillRect(0, 0, w, h);
 
+            // Vertical time grid lines
             ctx.save();
-            ctx.globalAlpha = 0.35;
-            ctx.strokeStyle = "#2e3842";
-            ctx.lineWidth = 1;
-
-            for (let x = 0; x <= w; x += grid) {
+            ctx.globalAlpha = 0.50;
+            ctx.strokeStyle = "#3f5265";
+            ctx.lineWidth = 1.1;
+            for (let x = 0, i = 0; x <= w; x += grid, i++) {
+                const major = i % 5 === 0;
+                ctx.strokeStyle = major ? "#587189" : "#3f5265";
+                ctx.lineWidth = major ? 1.5 : 1.1;
                 ctx.beginPath();
                 ctx.moveTo(x, 0);
                 ctx.lineTo(x, h);
                 ctx.stroke();
             }
+            ctx.restore();
+        }
 
-            for (let y = 0; y <= h; y += grid) {
+        function drawWaveforms(ts) {
+            const w = logicCanvas.width;
+            const h = logicCanvas.height;
+            const enabledChannels = Array.from(selectedChannels).sort((a, b) => a - b);
+            const hasWaveData = enabledChannels.some((ch) => samples[ch] && samples[ch].length >= 2);
+
+            logicCtx.fillStyle = "#050910";
+            logicCtx.fillRect(0, 0, w, h);
+
+            // Vertical time grid lines
+            logicCtx.save();
+            logicCtx.globalAlpha = 0.42;
+            logicCtx.strokeStyle = "#3b4d60";
+            logicCtx.lineWidth = 1.05;
+            const grid = 54;
+            for (let x = 0, i = 0; x <= w; x += grid, i++) {
+                const major = i % 5 === 0;
+                logicCtx.strokeStyle = major ? "#566f86" : "#3b4d60";
+                logicCtx.lineWidth = major ? 1.35 : 1.05;
+                logicCtx.beginPath();
+                logicCtx.moveTo(x, 0);
+                logicCtx.lineTo(x, h);
+                logicCtx.stroke();
+            }
+            logicCtx.restore();
+
+            if (!enabledChannels.length) {
+                logicCtx.fillStyle = "rgba(180, 190, 200, 0.75)";
+                logicCtx.font = "12px IBM Plex Mono, monospace";
+                logicCtx.textAlign = "center";
+                logicCtx.fillText("No channels enabled", w / 2, h / 2);
+                return;
+            }
+
+            if (!hasWaveData) {
+                logicCtx.fillStyle = "rgba(228, 168, 122, 0.88)";
+                logicCtx.font = "12px IBM Plex Mono, monospace";
+                logicCtx.textAlign = "center";
+                logicCtx.fillText("No samples from device", w / 2, h / 2);
+            }
+
+            const laneHeight = h / enabledChannels.length;
+            const panelPadding = 8;
+
+            for (let lane = 0; lane < enabledChannels.length; lane++) {
+                const ch = enabledChannels[lane];
+                const vdiv = channelVdivs[ch] || 1.0;
+                const halfLane = Math.max(28, laneHeight - panelPadding * 2) / 2;
+                const pixelPerVolt = halfLane / vdiv;
+                const y0 = lane * laneHeight;
+                const y1 = y0 + laneHeight;
+                const centerY = y0 + laneHeight / 2;
+
+                // Lane separator
+                if (lane > 0) {
+                    logicCtx.strokeStyle = "rgba(132, 149, 165, 0.72)";
+                    logicCtx.lineWidth = 1.2;
+                    logicCtx.beginPath();
+                    logicCtx.moveTo(0, y0);
+                    logicCtx.lineTo(w, y0);
+                    logicCtx.stroke();
+                }
+
+                // Horizontal graticule lines with voltage labels
+                const step = graticuleStep(vdiv, 4);
+                const maxDivs = Math.ceil(vdiv / step) + 1;
+                for (let d = -maxDivs; d <= maxDivs; d++) {
+                    const volts = d * step;
+                    const y = centerY - volts * pixelPerVolt;
+                    if (y < y0 || y > y1) continue;
+                    const isCenter = d === 0;
+                    logicCtx.strokeStyle = isCenter
+                        ? "rgba(185, 199, 214, 0.88)"
+                        : "rgba(95, 122, 146, 0.84)";
+                    logicCtx.lineWidth = isCenter ? 1.5 : 1.0;
+                    logicCtx.setLineDash(isCenter ? [] : [4, 3]);
+                    logicCtx.beginPath();
+                    logicCtx.moveTo(0, y);
+                    logicCtx.lineTo(w, y);
+                    logicCtx.stroke();
+                    logicCtx.setLineDash([]);
+                    // Voltage label on right edge
+                    if (!isCenter) {
+                        const label = Math.abs(volts) >= 1
+                            ? `${volts > 0 ? '+' : ''}${volts.toFixed(Math.abs(volts) >= 10 ? 0 : 1)}V`
+                            : `${volts > 0 ? '+' : ''}${(volts * 1000).toFixed(0)}mV`;
+                        logicCtx.fillStyle = "rgba(176, 196, 216, 0.92)";
+                        logicCtx.font = "9px IBM Plex Mono, monospace";
+                        logicCtx.textAlign = "right";
+                        logicCtx.fillText(label, w - 3, y - 2);
+                    }
+                }
+
+                // Channel label + V/div
+                logicCtx.fillStyle = colors[ch];
+                logicCtx.font = "bold 10px IBM Plex Mono, monospace";
+                logicCtx.textAlign = "left";
+                const vdivLabel = vdiv < 1 ? `${(vdiv * 1000).toFixed(0)}mV` : `${vdiv.toFixed(vdiv < 10 ? 1 : 0)}V`;
+                logicCtx.fillText(`CH${ch + 1}  ${vdivLabel}/div`, 6, Math.min(y1 - 6, y0 + 12));
+
+                // Tek-style zero marker on left edge of each lane
+                logicCtx.fillStyle = colors[ch];
+                logicCtx.beginPath();
+                logicCtx.moveTo(2, centerY);
+                logicCtx.lineTo(10, centerY - 5);
+                logicCtx.lineTo(10, centerY + 5);
+                logicCtx.closePath();
+                logicCtx.fill();
+
+                const wave = samples[ch];
+                if (!wave || wave.length < 2) {
+                    continue;
+                }
+
+                logicCtx.strokeStyle = colors[ch];
+                logicCtx.lineWidth = 1.3;
+                logicCtx.setLineDash([]);
+                logicCtx.globalAlpha = 1.0;
+                logicCtx.beginPath();
+
+                for (let i = 0; i < wave.length; i++) {
+                    const x = (i / HISTORY_SIZE) * w;
+                    const y = centerY - (wave[i] * pixelPerVolt);
+                    if (i === 0) {
+                        logicCtx.moveTo(x, y);
+                    } else {
+                        logicCtx.lineTo(x, y);
+                    }
+                }
+                logicCtx.stroke();
+            }
+
+            if (drawPulse > 0.01) {
+                const r = Math.min(w, h) * 0.5;
+                logicCtx.strokeStyle = `rgba(170, 220, 205, ${drawPulse * 0.25})`;
+                logicCtx.lineWidth = 2;
+                logicCtx.beginPath();
+                logicCtx.arc(w * 0.5, h * 0.5, r * (1.05 - drawPulse * 0.5), 0, Math.PI * 2);
+                logicCtx.stroke();
+            }
+        }
+
+        function drawOverlayWaveforms(ts) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const enabledChannels = Array.from(selectedChannels).sort((a, b) => a - b);
+            const hasWaveData = enabledChannels.some((ch) => samples[ch] && samples[ch].length >= 2);
+            const centerY = h / 2;
+            // Use first enabled channel's vdiv for the shared graticule scale
+            const refCh = enabledChannels[0];
+            const refVdiv = (refCh != null ? channelVdivs[refCh] : null) || 1.0;
+            const timePerDiv = getCurrentTimePerDivSeconds();
+
+            drawBase(ts);
+
+            // Horizontal graticule lines with voltage labels
+            const step = graticuleStep(refVdiv, 4);
+            const maxDivs = Math.ceil(refVdiv / step) + 1;
+            for (let d = -maxDivs; d <= maxDivs; d++) {
+                const volts = d * step;
+                const pixelPerVolt = (h / 2) / refVdiv;
+                const y = centerY - volts * pixelPerVolt;
+                if (y < 0 || y > h) continue;
+                const isCenter = d === 0;
+                ctx.strokeStyle = isCenter
+                    ? "rgba(187, 201, 215, 0.90)"
+                    : "rgba(92, 120, 145, 0.86)";
+                ctx.lineWidth = isCenter ? 1.5 : 1.0;
+                ctx.setLineDash(isCenter ? [] : [4, 3]);
                 ctx.beginPath();
                 ctx.moveTo(0, y);
                 ctx.lineTo(w, y);
                 ctx.stroke();
+                ctx.setLineDash([]);
+                // Voltage label on left edge
+                if (!isCenter) {
+                    const label = Math.abs(volts) >= 1
+                        ? `${volts > 0 ? '+' : ''}${volts.toFixed(Math.abs(volts) >= 10 ? 0 : 1)}V`
+                        : `${volts > 0 ? '+' : ''}${(volts * 1000).toFixed(0)}mV`;
+                    ctx.fillStyle = "rgba(176, 196, 216, 0.94)";
+                    ctx.font = "9px IBM Plex Mono, monospace";
+                    ctx.textAlign = "left";
+                    ctx.fillText(label, 4, y - 2);
+                }
             }
 
-            ctx.restore();
+            // Scale annotation (top-left): which channel's vdiv the graticule is based on
+            if (refCh != null) {
+                ctx.fillStyle = colors[refCh] || "rgba(180,190,200,0.7)";
+                ctx.font = "bold 10px IBM Plex Mono, monospace";
+                ctx.textAlign = "left";
+                ctx.fillText(`REF CH${refCh + 1} ${formatVoltageDiv(refVdiv)}`, 6, 13);
+            }
 
-            ctx.strokeStyle = "rgba(170, 180, 190, 0.45)";
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(0, h / 2);
-            ctx.lineTo(w, h / 2);
-            ctx.stroke();
-        }
+            // Tek-style per-channel vertical scale badges (right edge)
+            const badgeW = 126;
+            const badgeH = 14;
+            const badgeGap = 4;
+            const badgeX = w - badgeW - 6;
+            let badgeY = 8;
+            for (const ch of enabledChannels.slice(0, 8)) {
+                const badgeText = `CH${ch + 1} ${formatVoltageDiv(channelVdivs[ch] || 1.0)}`;
+                ctx.fillStyle = "rgba(8, 14, 22, 0.86)";
+                ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+                ctx.strokeStyle = "rgba(141, 163, 185, 0.55)";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(badgeX + 0.5, badgeY + 0.5, badgeW - 1, badgeH - 1);
 
-        function drawWaveforms(ts) {
-            const w = canvas.width;
-            const h = canvas.height;
-            const centerY = h / 2;
-            const pixelPerVolt = (h / 2) / 5;
+                ctx.fillStyle = colors[ch];
+                ctx.font = "bold 9px IBM Plex Mono, monospace";
+                ctx.textAlign = "left";
+                ctx.fillText(badgeText, badgeX + 5, badgeY + 10.5);
+                badgeY += badgeH + badgeGap;
+                if (badgeY > h - 40) break;
+            }
 
-            drawBase(ts);
+            // Bottom horizontal scale ruler with time/div (Tek-style reference band)
+            const rulerW = Math.min(w - 18, 320);
+            const rulerH = 17;
+            const rulerX = Math.max(9, (w - rulerW) / 2);
+            const rulerY = h - rulerH - 7;
+            ctx.fillStyle = "rgba(8, 14, 22, 0.86)";
+            ctx.fillRect(rulerX, rulerY, rulerW, rulerH);
+            ctx.strokeStyle = "rgba(141, 163, 185, 0.62)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(rulerX + 0.5, rulerY + 0.5, rulerW - 1, rulerH - 1);
 
-            for (const ch of selectedChannels) {
-                if (!samples[ch] || samples[ch].length < 2) {
+            const tickCount = 10;
+            for (let i = 0; i <= tickCount; i++) {
+                const x = rulerX + (i / tickCount) * rulerW;
+                const major = i % 5 === 0;
+                ctx.strokeStyle = major ? "rgba(184, 206, 228, 0.90)" : "rgba(118, 142, 166, 0.82)";
+                ctx.lineWidth = major ? 1.2 : 1;
+                ctx.beginPath();
+                ctx.moveTo(x, rulerY + (major ? 2 : 4));
+                ctx.lineTo(x, rulerY + rulerH - 2);
+                ctx.stroke();
+            }
+
+            // Zero markers for enabled channels (stacked near right edge)
+            let markerOffset = 0;
+            for (const ch of enabledChannels) {
+                const y = centerY + markerOffset;
+                ctx.fillStyle = colors[ch];
+                ctx.beginPath();
+                ctx.moveTo(w - 2, y);
+                ctx.lineTo(w - 11, y - 5);
+                ctx.lineTo(w - 11, y + 5);
+                ctx.closePath();
+                ctx.fill();
+                markerOffset += 7;
+                if (markerOffset > 36) break;
+            }
+
+            // Trigger marker and trigger level line in burst mode
+            // Trigger level line — shown for both burst (HW) and roll (SW) when not free-run
+            const _freeRun = document.getElementById("freeRunCheckbox")?.checked ?? true;
+            if (!_freeRun) {
+                const triggerCh = (parseInt(document.getElementById("triggerChSelect")?.value, 10) || 1) - 1;
+                const triggerAdc = parseInt(document.getElementById("triggerLevelSlider")?.value, 10) || 2048;
+                const triggerVolts = (triggerAdc / 4095) * 5.0 - 2.5;
+                const tVdiv = channelVdivs[triggerCh] || refVdiv || 1.0;
+                const tPixPerVolt = (h / 2) / tVdiv;
+                const tY = Math.max(0, Math.min(h, centerY - triggerVolts * tPixPerVolt));
+                const trigColor = highContrastScale ? "rgba(255, 235, 122, 0.98)" : "rgba(236, 210, 108, 0.90)";
+
+                ctx.strokeStyle = trigColor;
+                ctx.lineWidth = highContrastScale ? 1.6 : 1.2;
+                ctx.setLineDash([8, 4]);
+                ctx.beginPath();
+                ctx.moveTo(0, tY);
+                ctx.lineTo(w, tY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Left-edge trigger arrow + label
+                ctx.fillStyle = trigColor;
+                ctx.beginPath();
+                ctx.moveTo(2, tY);
+                ctx.lineTo(12, tY - 6);
+                ctx.lineTo(12, tY + 6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.font = "bold 10px IBM Plex Mono, monospace";
+                ctx.textAlign = "left";
+                ctx.fillText(`T CH${triggerCh + 1} ${triggerVolts.toFixed(2)}V`, 14, Math.max(10, tY - 4));
+            }
+
+            const timeLabel = `${formatTimeDiv(timePerDiv)}  (${formatTimeDiv(timePerDiv * 10)} span)`;
+            ctx.fillStyle = "rgba(196, 216, 236, 0.96)";
+            ctx.font = "bold 9px IBM Plex Mono, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(timeLabel, rulerX + rulerW / 2, rulerY + 11.5);
+
+            if (!enabledChannels.length) {
+                ctx.fillStyle = "rgba(180, 190, 200, 0.75)";
+                ctx.font = "12px IBM Plex Mono, monospace";
+                ctx.textAlign = "center";
+                ctx.fillText("No channels enabled", w / 2, h / 2);
+                return;
+            }
+
+            if (!hasWaveData) {
+                ctx.fillStyle = "rgba(228, 168, 122, 0.88)";
+                ctx.font = "12px IBM Plex Mono, monospace";
+                ctx.textAlign = "center";
+                ctx.fillText("No samples from device", w / 2, h / 2);
+            }
+
+            for (const ch of enabledChannels) {
+                const wave = samples[ch];
+                if (!wave || wave.length < 2) {
                     continue;
                 }
+                const pixelPerVolt = (h / 2) / (channelVdivs[ch] || 1.0);
 
                 ctx.beginPath();
-                const wave = samples[ch];
-                const n = wave.length;
-                for (let i = 0; i < n; i++) {
+                for (let i = 0; i < wave.length; i++) {
                     const x = (i / HISTORY_SIZE) * w;
                     const y = centerY - (wave[i] * pixelPerVolt);
                     if (i === 0) {
@@ -1291,11 +2202,8 @@
                 ctx.lineWidth = 1.3;
                 ctx.setLineDash([]);
                 ctx.globalAlpha = 1.0;
-
                 ctx.strokeStyle = colors[ch];
                 ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.globalAlpha = 1.0;
             }
 
             if (drawPulse > 0.01) {
@@ -1311,6 +2219,8 @@
 
         function animationLoop(ts = 0) {
             drawWaveforms(ts);
+            drawOverlayWaveforms(ts);
+            updateScaleOverlay();
 
             frameCount += 1;
             const now = performance.now();
@@ -1320,7 +2230,10 @@
                 lastFpsTime = now;
             }
 
-            updateLiveChannelTable();
+            if (now - lastStatsUpdateMs >= STATS_UPDATE_INTERVAL_MS) {
+                updateLiveChannelTable();
+                lastStatsUpdateMs = now;
+            }
 
             scanPhase += 1;
             animationHandle = requestAnimationFrame(animationLoop);
@@ -1372,7 +2285,12 @@
                 document.getElementById("resetBtn").disabled = false;
                 document.getElementById("infoStatus").textContent = "Connected";
 
-                clearWaveformState();
+                for (let ch = 0; ch < 8; ch++) {
+                    samples[ch] = [];
+                }
+                channelLiveValues = Array(8).fill(null);
+                drawPulse = 1;
+                updateLegend();
                 syncTriggerControls();
 
                 // Auto-run once connected so signal appears without extra clicks.
@@ -1384,9 +2302,14 @@
             ws.onmessage = (event) => {
                 const msg = JSON.parse(event.data);
                 if (msg.type === "device_info") {
-                    isDemoMode = msg.hardware_available === false;
                     document.getElementById("infoChannels").textContent = msg.channels;
-                    document.getElementById("infoVdiv").textContent = msg.vscales.map((v) => v.toFixed(2)).join(", ");
+                    if (Array.isArray(msg.vscales) && msg.vscales.length) {
+                        channelVdivs = Array.from({ length: 8 }, (_, ch) => {
+                            const v = Number(msg.vscales[ch]);
+                            return Number.isFinite(v) ? v : 1.0;
+                        });
+                    }
+                    updateLiveChannelTable();
                     if (msg.valid_rates?.length) {
                         document.getElementById("infoValidRates").textContent = `${Math.min(...msg.valid_rates)} to ${Math.max(...msg.valid_rates)} Sa/s`;
                         document.getElementById("supportRates").textContent = msg.valid_rates.join(", ");
@@ -1394,37 +2317,41 @@
                     if (msg.valid_ns_per_divs?.length) {
                         updateBurstNsPerDivs(msg.valid_ns_per_divs);
                     }
-                    if (msg.valid_vscales?.length) {
-                        document.getElementById("supportVscales").textContent = msg.valid_vscales.join(", ") + " V/div";
-                    }
-                    if (msg.hardware_available === false) {
-                        document.getElementById("infoStatus").textContent = "No hardware (synthetic stream)";
-                    }
-                    syncDemoPatternControl(msg.demo_patterns, msg.demo_pattern);
-                    syncTriggerControls();
                     updateSpecsDisplay();
                 }
 
                 if (msg.type === "stream_started") {
                     document.getElementById("infoStatus").textContent = msg.mode === "burst" ? "Burst armed" : "Streaming";
-                    clearWaveformState();
-                    if (msg.mode === "roll") {
-                        sampleCount = 0; // server resets sample_num to 0 each stream; sync baseline
-                        startSelfTest(msg.rate);
-                    }
-                }
-
-                if (msg.type === "self_test_result") {
-                    handleSelfTestResult(msg);
+                    // Arm trigger LED when stream begins (not free-run)
+                    const freeRun = document.getElementById("freeRunCheckbox").checked;
+                    setTrigLed(freeRun ? "auto" : "armed");
                 }
 
                 if (msg.type === "capture_started") {
                     const triggerMode = msg.free_run ? "Auto" : `Trig CH${msg.trigger_ch} ${msg.slope}`;
                     document.getElementById("infoStatus").textContent = `${triggerMode} • ${msg.frame_samples} samples`;
+                    if (!msg.free_run) { setTrigLed("armed"); }
+                }
+
+                if (msg.type === "trigger_event") {
+                    trigEventCount++;
+                    setTrigLed("fired");
+                    const src = msg.source === "hardware" ? "hw" : "sw";
+                    document.getElementById("trigCount").textContent =
+                        `#${trigEventCount}  CH${msg.trigger_ch} ${msg.slope}  ${msg.trigger_level_v?.toFixed(2) ?? "--"}V`;
+                    document.getElementById("trigSourceBadge").innerHTML =
+                        `<span class="trig-source-badge ${src}">${msg.source === "hardware" ? "HW" : "SW"}</span>`;
+                    document.getElementById("trigStatusText").textContent =
+                        `${msg.mode} • sample ${msg.sample_num}`;
+                    // Re-arm LED after 120 ms
+                    if (trigLedTimer) clearTimeout(trigLedTimer);
+                    const freeRun = document.getElementById("freeRunCheckbox").checked;
+                    trigLedTimer = setTimeout(() => setTrigLed(freeRun ? "auto" : "armed"), 120);
                 }
 
                 if (msg.type === "stopped") {
                     document.getElementById("infoStatus").textContent = "Stopped";
+                    setTrigLed("idle");
                 }
 
                 if (msg.type === "error") {
@@ -1449,12 +2376,8 @@
                     sampleCount = msg.sample_num;
                     document.getElementById("infoSamples").textContent = sampleCount;
                     document.getElementById("infoStatus").textContent = "Streaming";
-                    if (hoveredChannel !== null) {
-                        updateHoverReadout(hoveredChannel);
-                    }
                     if (sampleCount % 8 === 0) {
                         updateLegend();
-                        updateLiveChannelTable();
                     }
                 }
             };
@@ -1475,13 +2398,10 @@
                 document.getElementById("pauseBtn").disabled = true;
                 isStreaming = false;
                 document.getElementById("infoStatus").textContent = "Disconnected";
-                updateRateReadout("-");
                 if (streamWatchdog) {
                     clearInterval(streamWatchdog);
                     streamWatchdog = null;
                 }
-                isDemoMode = false;
-                syncDemoPatternControl([], null);
                 syncTriggerControls();
                 ensureAutoConnectLoop();
             };
@@ -1492,12 +2412,10 @@
                 return;
             }
 
-            clearWaveformState();
             const payload = streamPayload();
-            const rateText = payload.mode === "burst"
+            document.getElementById("infoRate").textContent = payload.mode === "burst"
                 ? `${(payload.ns_per_div / 1000).toFixed(0)} us/div`
                 : `${payload.rate} Sa/s`;
-            updateRateReadout(rateText);
             document.getElementById("infoStatus").textContent = "Streaming";
             isStreaming = true;
             isPaused = false;
@@ -1557,15 +2475,37 @@
         }
 
         function resetDisplay() {
-            clearWaveformState();
+            for (let ch = 0; ch < 8; ch++) {
+                samples[ch] = [];
+            }
+            channelLiveValues = Array(8).fill(null);
+            sampleCount = 0;
+            drawPulse = 1;
+            document.getElementById("infoSamples").textContent = "0";
             document.getElementById("infoStatus").textContent = isStreaming ? "Streaming" : "Idle";
-            document.getElementById("selfTestStatus").textContent = "Waiting for stream…";
-            document.getElementById("selfTestStatus").className = "st-measuring";
+            updateLegend();
         }
 
         window.addEventListener("load", () => {
             initCanvas();
+            initTopMenu();
             syncTriggerControls();
+
+            const legendSplitSlider = document.getElementById("legendSplitSlider");
+            if (legendSplitSlider) {
+                legendSplitSlider.value = String(legendSplitPct);
+                setLegendSplit(legendSplitSlider.value);
+                legendSplitSlider.addEventListener("input", () => setLegendSplit(legendSplitSlider.value));
+            }
+
+            const highContrastScaleCheckbox = document.getElementById("highContrastScaleCheckbox");
+            if (highContrastScaleCheckbox) {
+                highContrastScaleCheckbox.checked = highContrastScale;
+                setHighContrastScale(highContrastScaleCheckbox.checked);
+                highContrastScaleCheckbox.addEventListener("change", () => {
+                    setHighContrastScale(highContrastScaleCheckbox.checked);
+                });
+            }
             
             // Add trigger level slider event listener
             const triggerLevelSlider = document.getElementById("triggerLevelSlider");
