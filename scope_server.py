@@ -6,24 +6,20 @@ Streams real-time data from Hantek 1008C device over WebSocket.
 Can run standalone or be controlled via CLI commands.
 
 Usage:
-    python scope_server.py [--port 8765] [--channels 1 2 3 4] [--no-hardware]
+  python scope_server.py [--port 8765] [--channels 1 2 3 4]
 """
 
 import argparse
 import asyncio
 import json
 import logging
-import math
-import os
 import sys
-from typing import Any, Set
+from typing import Any, Optional, Set
 
 import websockets
 from hantek1008 import Hantek1008
 
 LOG = logging.getLogger("scope_server")
-SELF_TEST_DURATION_SEC = 1.0
-DEMO_PATTERNS = ("sine", "high-speed")
 
 # Global device and client tracking
 device = None
@@ -33,84 +29,46 @@ stream_tasks: dict[Any, asyncio.Task] = {}
 device_lock = asyncio.Lock()
 
 
-class _SimulatedScopeDevice:
-    hardware_available = False
+class SoftwareTrigger:
+    """Edge-trigger detector for roll-mode software triggering.
 
-    def __init__(self, pattern: str = "sine") -> None:
-        self._sample_index = 0
-        self._burst_index = 0
-        self._pattern = pattern if pattern in DEMO_PATTERNS else "sine"
+    Watches a single channel for rising or falling threshold crossings.
+    Emits at most one trigger per holdoff window to prevent re-triggering
+    on the same edge.
+    """
 
-    def close(self) -> None:
-        pass
+    def __init__(self, channel: int, slope: str, level_v: float, holdoff: int = 20) -> None:
+        self.channel = channel      # 0-indexed
+        self.slope = slope          # "rising" | "falling"
+        self.level_v = level_v
+        self.holdoff = holdoff      # minimum samples between triggers
+        self._prev: Optional[float] = None
+        self._holdoff_count: int = 0
 
-    def get_vscales(self):
-        return [1.0] * 8
+    def reset(self) -> None:
+        self._prev = None
+        self._holdoff_count = 0
 
-    @staticmethod
-    def channel_count():
-        return Hantek1008.channel_count()
+    def update(self, channels_v: dict) -> bool:
+        """Feed one sample row. Returns True if trigger fires this sample."""
+        curr = float(channels_v.get(str(self.channel), 0.0))
+        prev = self._prev
+        self._prev = curr
 
-    @staticmethod
-    def valid_roll_mode_sampling_rates():
-        return Hantek1008.valid_roll_mode_sampling_rates()
+        if self._holdoff_count > 0:
+            self._holdoff_count -= 1
+            return False
 
-    @staticmethod
-    def valid_burst_mode_ns_per_divs():
-        return Hantek1008.valid_burst_mode_ns_per_divs()
+        if prev is None:
+            return False
 
-    @staticmethod
-    def valid_vscale_factors():
-        return Hantek1008.valid_vscale_factors()
-
-    @staticmethod
-    def demo_patterns():
-        return list(DEMO_PATTERNS)
-
-    @property
-    def demo_pattern(self) -> str:
-        return self._pattern
-
-    def set_demo_pattern(self, pattern: str) -> None:
-        if pattern in DEMO_PATTERNS:
-            self._pattern = pattern
-
-    def reconfigure(self, **kwargs) -> None:
-        self._burst_index = 0
-
-    def _sample_value(self, sample_index: int, channel_index: int, phase_scale: float) -> float:
-        phase = sample_index / phase_scale
-        channel_phase = channel_index * (math.pi / 4.0)
-        if self._pattern == "high-speed":
-            return (
-                2.5
-                + 1.05 * math.sin(phase * 8.0 + channel_phase)
-                + 0.30 * math.sin(phase * 24.0 + channel_phase * 2.0)
-            )
-        return 2.5 + 1.35 * math.sin(phase + channel_phase)
-
-    def set_free_run(self, enabled: bool) -> None:
-        pass
-
-    def request_samples_roll_mode_single_row(self, sampling_rate: int = 440):
-        del sampling_rate
-        while True:
-            sample_index = self._sample_index
-            self._sample_index += 1
-            yield {ch: self._sample_value(sample_index, ch, 8.0) for ch in range(8)}
-
-    def request_samples_burst_mode(self, mode: str = "volt"):
-        del mode
-        frame_len = 128
-        self._burst_index += 1
-        return {
-            ch: [self._sample_value(self._burst_index * 128 + idx, ch, 8.0) for idx in range(frame_len)]
-            for ch in range(8)
-        }
-
-
-def _truthy_env(value: str) -> bool:
-    return value.strip().lower() in {"1", "true", "yes", "on"}
+        if self.slope == "rising" and prev < self.level_v <= curr:
+            self._holdoff_count = self.holdoff
+            return True
+        if self.slope == "falling" and prev > self.level_v >= curr:
+            self._holdoff_count = self.holdoff
+            return True
+        return False
 
 
 async def broadcast(message: dict):
@@ -148,9 +106,6 @@ async def handle_client(websocket, path=None):
                     "valid_rates": device.valid_roll_mode_sampling_rates(),
                     "valid_ns_per_divs": device.valid_burst_mode_ns_per_divs(),
                     "valid_vscales": device.valid_vscale_factors(),
-                    "hardware_available": getattr(device, "hardware_available", True),
-                    "demo_patterns": device.demo_patterns() if hasattr(device, "demo_patterns") else [],
-                    "demo_pattern": getattr(device, "demo_pattern", None),
                 }))
             except Exception as e:
                 LOG.error(f"Failed to send device info: {e}")
@@ -231,8 +186,6 @@ async def stream_data(websocket, cmd: dict):
 
     rate = float(cmd.get("rate", 440))
     mode = cmd.get("mode", "roll")
-    if getattr(device, "hardware_available", True) is False and hasattr(device, "set_demo_pattern"):
-        device.set_demo_pattern(str(cmd.get("demo_pattern", getattr(device, "demo_pattern", "sine"))))
 
     try:
         sample_num = 0
@@ -245,7 +198,7 @@ async def stream_data(websocket, cmd: dict):
         if mode == "burst":
             sample_num = await stream_burst_data(websocket, cmd, sample_num)
         else:
-            sample_num = await stream_roll_data(websocket, rate, sample_num)
+            sample_num = await stream_roll_data(websocket, rate, sample_num, cmd)
 
         return sample_num
 
@@ -259,43 +212,40 @@ async def stream_data(websocket, cmd: dict):
         stream_tasks.pop(websocket, None)
 
 
-async def stream_roll_data(websocket, rate: float, sample_num: int) -> int:
-    """Stream continuous roll-mode samples."""
-    self_test_start_time: float | None = None
-    self_test_start_sample: int = 0
-    self_test_done: bool = False
-    self_test_duration = SELF_TEST_DURATION_SEC
-    is_simulated = getattr(device, "hardware_available", True) is False
-    sample_period = (1.0 / rate) if is_simulated and rate > 0 else 0.0
+async def stream_roll_data(websocket, rate: float, sample_num: int, cmd: Optional[dict] = None) -> int:
+    """Stream continuous roll-mode samples with optional software trigger detection."""
+    cmd = cmd or {}
+    free_run = bool(cmd.get("free_run", True))
+    trig_ch = int(cmd.get("trigger_ch", 1)) - 1
+    slope = cmd.get("slope", "rising")
+    trig_level_adc = int(cmd.get("trigger_level", 2048))
+    trig_level_v = (trig_level_adc / 4095.0) * 5.0 - 2.5
+    holdoff = int(cmd.get("holdoff", 20))
+
+    sw_trig: Optional[SoftwareTrigger] = (
+        None if free_run
+        else SoftwareTrigger(channel=trig_ch, slope=slope, level_v=trig_level_v, holdoff=holdoff)
+    )
 
     async with device_lock:
-        row_gen = device.request_samples_roll_mode_single_row(sampling_rate=int(rate))
+        row_gen = device.request_samples_roll_mode_single_row(sampling_rate=int(rate), mode="volt")
         for samples in row_gen:
             if getattr(websocket, "closed", False):
                 break
-
-            # Server-side self-test: measure achieved rate over first 5 seconds
-            if not self_test_done:
-                now = asyncio.get_event_loop().time()
-                if self_test_start_time is None:
-                    self_test_start_time = now
-                    self_test_start_sample = sample_num
-                elif now - self_test_start_time >= self_test_duration:
-                    elapsed = now - self_test_start_time
-                    achieved = (sample_num - self_test_start_sample) / elapsed
-                    deviation_pct = (achieved - rate) / rate * 100 if rate > 0 else 0.0
-                    await websocket.send(json.dumps({
-                        "type": "self_test_result",
-                        "mode": "roll",
-                        "expected_rate": rate,
-                        "achieved_rate": round(achieved, 1),
-                        "duration_sec": round(elapsed, 2),
-                        "deviation_pct": round(deviation_pct, 1),
-                        "pass": abs(deviation_pct) <= 10,
-                    }))
-                    self_test_done = True
-
             channels_v = {str(ch): round(float(samples.get(ch, 0.0)), 4) for ch in range(8)}
+
+            if sw_trig is not None and sw_trig.update(channels_v):
+                await websocket.send(json.dumps({
+                    "type": "trigger_event",
+                    "source": "software",
+                    "trigger_ch": trig_ch + 1,
+                    "slope": slope,
+                    "trigger_level": trig_level_adc,
+                    "trigger_level_v": round(trig_level_v, 3),
+                    "sample_num": sample_num,
+                    "mode": "roll",
+                }))
+
             await websocket.send(json.dumps({
                 "type": "samples",
                 "sample_num": sample_num,
@@ -303,7 +253,7 @@ async def stream_roll_data(websocket, rate: float, sample_num: int) -> int:
                 "mode": "roll",
             }))
             sample_num += 1
-            await asyncio.sleep(sample_period if is_simulated else 0)
+            await asyncio.sleep(0)
     return sample_num
 
 
@@ -321,9 +271,6 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
     trigger_level = int(cmd.get("trigger_level", 2048))
     pre_samples = int(cmd.get("pre_samples", 2016))
     free_run = bool(cmd.get("free_run", False))
-    max_captures_raw = cmd.get("max_captures")
-    max_captures = int(max_captures_raw) if max_captures_raw is not None else None
-    captures_sent = 0
 
     async with device_lock:
         device.reconfigure(
@@ -337,14 +284,10 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
         )
         device.set_free_run(free_run)
 
-
-
         while not getattr(websocket, "closed", False):
             frame = device.request_samples_burst_mode(mode="volt")
             if not frame:
                 continue
-
-            captures_sent += 1
 
             frame_len = len(next(iter(frame.values())))
             await websocket.send(json.dumps({
@@ -357,6 +300,19 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
                 "trigger_level": trigger_level,
                 "free_run": free_run,
             }))
+            # Unified trigger event — same shape as software trigger so GUI handles both identically
+            if not free_run:
+                trig_level_v = round((trigger_level / 4095.0) * 5.0 - 2.5, 3)
+                await websocket.send(json.dumps({
+                    "type": "trigger_event",
+                    "source": "hardware",
+                    "trigger_ch": trigger_channel + 1,
+                    "slope": trigger_slope,
+                    "trigger_level": trigger_level,
+                    "trigger_level_v": trig_level_v,
+                    "sample_num": sample_num,
+                    "mode": "burst",
+                }))
 
             for idx in range(frame_len):
                 if getattr(websocket, "closed", False):
@@ -377,30 +333,21 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
                 sample_num += 1
                 await asyncio.sleep(0)
 
-            if max_captures is not None and captures_sent >= max_captures:
-                break
 
-    return sample_num
-
-
-async def main_server(port: int, channels: list, no_hardware: bool = False):
+async def main_server(port: int, channels: list):
     """Start the WebSocket server."""
     global device
-
-    device = None
-    if no_hardware:
-        LOG.warning("No-hardware mode enabled; USB device connection disabled")
-        device = _SimulatedScopeDevice()
-    else:
-        try:
-            device = Hantek1008()
-            device.connect()
-            device.init()
-            LOG.info(f"Device connected: 8 channels, valid rates: {device.valid_roll_mode_sampling_rates()}")
-        except Exception as e:
-            LOG.error(f"Failed to connect device: {e}")
-            sys.exit(1)
-
+    
+    # Connect device
+    try:
+        device = Hantek1008()
+        device.connect()
+        device.init()
+        LOG.info(f"Device connected: 8 channels, valid rates: {device.valid_roll_mode_sampling_rates()}")
+    except Exception as e:
+        LOG.error(f"Failed to connect device: {e}")
+        sys.exit(1)
+    
     # Start WebSocket server
     async with websockets.serve(handle_client, "localhost", port):
         LOG.info(f"Scope server listening on ws://localhost:{port}")
@@ -408,15 +355,14 @@ async def main_server(port: int, channels: list, no_hardware: bool = False):
             await asyncio.Future()  # run forever
         except KeyboardInterrupt:
             LOG.info("Shutting down...")
-            if device is not None:
-                device.close()
+            device.close()
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Live oscilloscope WebSocket server")
     parser.add_argument("--port", type=int, default=8765, help="WebSocket port")
     parser.add_argument("--channels", type=int, nargs="+", default=[1,2,3,4], help="Channels to stream")
     parser.add_argument("-v", "--verbose", action="store_true", help="Debug logging")
-    parser.add_argument("--no-hardware", action="store_true", help="Disable USB device access (tests/dev)")
     
     args = parser.parse_args()
     
@@ -424,10 +370,5 @@ if __name__ == "__main__":
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s [%(name)s] %(levelname)s: %(message)s"
     )
-
-    env_no_hw = _truthy_env(os.getenv("HANTEK_NO_HW", "0"))
-    no_hardware = args.no_hardware or env_no_hw
-    if env_no_hw and not args.no_hardware:
-        LOG.info("No-hardware mode enabled via HANTEK_NO_HW environment variable")
-
-    asyncio.run(main_server(args.port, args.channels, no_hardware=no_hardware))
+    
+    asyncio.run(main_server(args.port, args.channels))
