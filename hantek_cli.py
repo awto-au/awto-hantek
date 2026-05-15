@@ -92,27 +92,6 @@ def cmd_connect(args: argparse.Namespace) -> None:
     print(f"  Vscales (V/div): {dev.get_vscales()}")
     print(f"  Valid rates   : {dev.valid_roll_mode_sampling_rates()} Sa/s")
     print(f"  Valid vscales : {dev.valid_vscale_factors()} V/div")
-
-    # Abbreviated sample rate self-test (5 seconds)
-    TEST_RATE = 440
-    TEST_DURATION = 5.0
-    print(f"\nSelf-test: measuring actual sample rate for {TEST_DURATION:.0f}s at {TEST_RATE} Sa/s…", end="", flush=True)
-    count = 0
-    t_start = time.monotonic()
-    try:
-        for _ in dev.request_samples_roll_mode_single_row(sampling_rate=TEST_RATE):
-            count += 1
-            if time.monotonic() - t_start >= TEST_DURATION:
-                break
-    except Exception:
-        pass
-    elapsed = time.monotonic() - t_start
-    measured = count / elapsed if elapsed > 0 else 0.0
-    deviation = (measured - TEST_RATE) / TEST_RATE * 100 if TEST_RATE > 0 else 0.0
-    sign = "+" if deviation >= 0 else ""
-    status = "PASS" if abs(deviation) <= 10 else ("WARN" if abs(deviation) <= 20 else "FAIL")
-    print(f" done.\nSelf-test: {measured:.1f} Sa/s measured  |  expected {TEST_RATE} Sa/s  |  {sign}{deviation:.1f}%  |  [{status}]")
-
     dev.close()
     print("OK — device closed.")
 
