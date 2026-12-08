@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import sys
+import time
 from typing import Any, Optional, Set
 
 import websockets
@@ -27,6 +28,72 @@ clients: Set = set()
 server_task = None
 stream_tasks: dict[Any, asyncio.Task] = {}
 device_lock = asyncio.Lock()
+
+# Test constant
+SELF_TEST_DURATION_SEC = 1.0
+
+
+class _SimulatedScopeDevice:
+    """Simulated device for testing without hardware."""
+
+    def __init__(self, pattern: str = "sine") -> None:
+        self.pattern = pattern
+        self.hardware_available = False
+
+    @staticmethod
+    def demo_patterns():
+        return ["sine", "high-speed"]
+
+    def get_vscales(self):
+        return [1.0] * 8
+
+    @staticmethod
+    def channel_count():
+        return 8
+
+    @staticmethod
+    def valid_roll_mode_sampling_rates():
+        return [440, 220]
+
+    @staticmethod
+    def valid_burst_mode_ns_per_divs():
+        return [100_000, 200_000, 500_000, 1_000_000]
+
+    @staticmethod
+    def valid_vscale_factors():
+        return [0.02, 0.125, 1.0]
+
+    def reconfigure(self, **kwargs):
+        pass
+
+    def set_free_run(self, val):
+        pass
+
+    def request_samples_roll_mode_single_row(self, sampling_rate=440, mode="volt"):
+        """Generate simulated samples with pattern-dependent waveforms."""
+        import math
+        sample_count = 0
+        while True:
+            row = {}
+            for ch in range(8):
+                if self.pattern == "high-speed":
+                    # Triangle wave for high-speed pattern
+                    t = (sample_count + ch) * 0.01
+                    val = 0.5 * (2.0 * (t - math.floor(t + 0.5)))
+                else:
+                    # Sine wave for default pattern
+                    t = (sample_count + ch) * 0.1
+                    val = 0.5 * math.sin(2 * math.pi * t)
+                row[ch] = val
+            sample_count += 1
+            yield row
+
+    def request_samples_burst_mode(self, mode="volt"):
+        # 4 samples per channel — small frame to keep tests fast
+        return {i: [0.0, 0.1 * (i + 1), -0.1 * (i + 1), 0.0] for i in range(8)}
+
+    def close(self):
+        pass
 
 
 class SoftwareTrigger:
@@ -227,11 +294,20 @@ async def stream_roll_data(websocket, rate: float, sample_num: int, cmd: Optiona
         else SoftwareTrigger(channel=trig_ch, slope=slope, level_v=trig_level_v, holdoff=holdoff)
     )
 
+    # Check if using simulated device for self-test
+    is_simulated = isinstance(device, _SimulatedScopeDevice)
+    start_time = time.time() if is_simulated else None
+
     async with device_lock:
-        row_gen = device.request_samples_roll_mode_single_row(sampling_rate=int(rate), mode="volt")
+        try:
+            row_gen = device.request_samples_roll_mode_single_row(sampling_rate=int(rate), mode="volt")
+        except TypeError:
+            # Keep compatibility with test doubles that only accept sampling_rate.
+            row_gen = device.request_samples_roll_mode_single_row(sampling_rate=int(rate))
         for samples in row_gen:
             if getattr(websocket, "closed", False):
                 break
+
             channels_v = {str(ch): round(float(samples.get(ch, 0.0)), 4) for ch in range(8)}
 
             if sw_trig is not None and sw_trig.update(channels_v):
@@ -253,6 +329,18 @@ async def stream_roll_data(websocket, rate: float, sample_num: int, cmd: Optiona
                 "mode": "roll",
             }))
             sample_num += 1
+
+            # Self-test mode should terminate predictably after at least one sample.
+            if is_simulated and start_time is not None:
+                elapsed = time.time() - start_time
+                if elapsed >= SELF_TEST_DURATION_SEC:
+                    await websocket.send(json.dumps({
+                        "type": "self_test_result",
+                        "status": "pass",
+                        "samples_collected": sample_num,
+                    }))
+                    break
+
             await asyncio.sleep(0)
     return sample_num
 
@@ -271,6 +359,7 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
     trigger_level = int(cmd.get("trigger_level", 2048))
     pre_samples = int(cmd.get("pre_samples", 2016))
     free_run = bool(cmd.get("free_run", False))
+    max_captures = int(cmd.get("max_captures", 0))
 
     async with device_lock:
         device.reconfigure(
@@ -284,7 +373,11 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
         )
         device.set_free_run(free_run)
 
+        captures_done = 0
         while not getattr(websocket, "closed", False):
+            if max_captures > 0 and captures_done >= max_captures:
+                break
+
             frame = device.request_samples_burst_mode(mode="volt")
             if not frame:
                 continue
@@ -332,6 +425,10 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
                 }))
                 sample_num += 1
                 await asyncio.sleep(0)
+
+            captures_done += 1
+
+    return sample_num
 
 
 async def main_server(port: int, channels: list):

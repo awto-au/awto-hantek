@@ -996,6 +996,19 @@
                 </div>
                 <div class="trig-panel-body">
 
+                    <!-- Demo pattern (simulated device only) -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">Demo</div>
+                        <div class="trig-row">
+                            <label>Pattern</label>
+                            <select id="demoPatternSelect">
+                                <option value="">None</option>
+                                <option value="sine">Sine</option>
+                                <option value="high-speed">High-speed</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <!-- Timebase section -->
                     <div class="trig-section">
                         <div class="trig-section-title">Timebase</div>
@@ -1105,7 +1118,7 @@
                                 <span class="value" id="infoChannels">-</span>
                             </div>
                             <div class="info-line">
-                                <span class="label">Sampling Rate:</span>
+                                <span class="label">Rate:</span>
                                 <span class="value" id="infoRate">-</span>
                             </div>
                             <div class="info-line">
@@ -1222,9 +1235,25 @@
                 <span class="status-val95" id="infoStatus">Idle</span>
             </div>
             <div class="status-cell95">
+                <span class="status-key95">Rate</span>
+                <span class="status-val95" id="statusRate">-</span>
+            </div>
+            <div class="status-cell95">
                 <span class="status-key95">FPS</span>
                 <span class="status-val95" id="infoFps">0</span>
             </div>
+        </div>
+
+        <!-- Self-test panel -->
+        <div id="selfTestPanel" class="hidden" style="padding:6px 10px;background:var(--panel);border:1px solid var(--panel-border);border-radius:3px;font-size:11px;">
+            <span style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;">Self-test</span>
+            <span id="selfTestStatus" style="margin-left:8px;">—</span>
+        </div>
+
+        <!-- Specs toggle panel -->
+        <div style="padding:4px 10px;background:var(--panel);border:1px solid var(--panel-border);border-radius:3px;">
+            <button id="specToggleBtn" aria-expanded="false" onclick="toggleSpecsPanel()" style="font-size:11px;padding:2px 8px;">Specs ▾</button>
+            <div id="specsPanel" class="specs-panel hidden"></div>
         </div>
     </div>
 
@@ -1237,6 +1266,7 @@
         const HISTORY_SIZE = 700;
         const STATS_UPDATE_INTERVAL_MS = 1000;
         const ADC_LSB_VOLTS = 5.0 / 4096.0;
+        const SELF_TEST_DURATION_MS = 1000;
 
         let ws = null;
         let canvas = null;
@@ -1515,7 +1545,66 @@
                 payload.rate = parseFloat(document.getElementById("rateSelect").value) || 440;
             }
 
+            const demoPattern = syncDemoPatternControl();
+            if (demoPattern) {
+                payload.demo_pattern = demoPattern;
+            }
             return payload;
+        }
+
+        function syncDemoPatternControl() {
+            const sel = document.getElementById("demoPatternSelect");
+            return sel ? sel.value || null : null;
+        }
+
+        function updateRateReadout(rate, mode) {
+            const el = document.getElementById("statusRate");
+            if (!el) return;
+            if (mode === "burst") {
+                el.textContent = "burst";
+            } else {
+                el.textContent = rate ? `${rate} Sa/s` : "-";
+            }
+        }
+
+        function toggleSpecsPanel() {
+            const panel = document.getElementById("specsPanel");
+            const btn = document.getElementById("specToggleBtn");
+            if (!panel || !btn) return;
+            const shouldOpen = panel.classList.contains("hidden");
+            panel.classList.toggle("hidden", !shouldOpen);
+            btn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+        }
+
+        function clearWaveformState() {
+            for (let ch = 0; ch < 8; ch++) {
+                samples[ch] = [];
+            }
+            channelLiveValues = Array(8).fill(null);
+            sampleCount = 0;
+            trigEventCount = 0;
+            drawPulse = 1;
+        }
+
+        function startSelfTest(rate) {
+            const panel = document.getElementById("selfTestPanel");
+            const status = document.getElementById("selfTestStatus");
+            if (panel) panel.classList.remove("hidden");
+            if (status) status.textContent = `Running… (${SELF_TEST_DURATION_MS} ms)`;
+        }
+
+        function showSelfTestResult(passed, samples_collected) {
+            const status = document.getElementById("selfTestStatus");
+            if (status) {
+                status.textContent = passed
+                    ? `PASS — ${samples_collected} samples`
+                    : "FAIL";
+                status.style.color = passed ? "var(--ok)" : "var(--bad)";
+            }
+        }
+
+        function handleSelfTestResult(msg) {
+            showSelfTestResult(msg.status === "pass", msg.samples_collected);
         }
 
         function setTrigLed(state) {
@@ -2322,6 +2411,8 @@
 
                 if (msg.type === "stream_started") {
                     document.getElementById("infoStatus").textContent = msg.mode === "burst" ? "Burst armed" : "Streaming";
+                    updateRateReadout(msg.rate, msg.mode);
+                    startSelfTest(msg.rate);
                     // Arm trigger LED when stream begins (not free-run)
                     const freeRun = document.getElementById("freeRunCheckbox").checked;
                     setTrigLed(freeRun ? "auto" : "armed");
@@ -2352,6 +2443,10 @@
                 if (msg.type === "stopped") {
                     document.getElementById("infoStatus").textContent = "Stopped";
                     setTrigLed("idle");
+                }
+
+                if (msg.type === "self_test_result") {
+                    handleSelfTestResult(msg);
                 }
 
                 if (msg.type === "error") {
@@ -2412,6 +2507,7 @@
                 return;
             }
 
+            clearWaveformState();
             const payload = streamPayload();
             document.getElementById("infoRate").textContent = payload.mode === "burst"
                 ? `${(payload.ns_per_div / 1000).toFixed(0)} us/div`
@@ -2440,7 +2536,8 @@
                     return;
                 }
 
-                if (sampleCount > lastSeenSample) {
+                // Sample counters can reset to 0 on stream restart; any change means data is flowing.
+                if (sampleCount !== lastSeenSample) {
                     lastSeenSample = sampleCount;
                     staleTicks = 0;
                     document.getElementById("infoStatus").textContent = "Streaming";
