@@ -29,10 +29,11 @@ def main() -> int:
         capture_output=True, text=True
     )
     if check.returncode == 0:
-        msg = "FAILED: scope_server.py is running and holding the USB device.\nStop it before running acquisition smoke tests."
+        msg = "SKIP: scope_server.py is running and holding the USB device." if args.skip_if_missing \
+            else "FAILED: scope_server.py is running and holding the USB device.\nStop it before running acquisition smoke tests."
         print(msg)
         LOG_FILE.write_text(msg + "\n")
-        return 1
+        return 0 if args.skip_if_missing else 1
 
     # Run acquisition inline
     code = f"""
