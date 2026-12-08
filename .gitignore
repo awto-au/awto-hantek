@@ -12,7 +12,7 @@ __pycache__/
 *.pyo
 
 # Test & runtime output
-.tmp/
+tmp/
 *.log
 
 # Reference repos (external git repos)

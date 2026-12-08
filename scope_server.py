@@ -6,7 +6,7 @@ Streams real-time data from Hantek 1008C device over WebSocket.
 Can run standalone or be controlled via CLI commands.
 
 Usage:
-  python scope_server.py [--port 8765] [--channels 1 2 3 4]
+  python scope_server.py [--port 8766] [--channels 1 2 3 4]
 """
 
 import argparse
@@ -457,7 +457,7 @@ async def main_server(port: int, channels: list):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Live oscilloscope WebSocket server")
-    parser.add_argument("--port", type=int, default=8765, help="WebSocket port")
+    parser.add_argument("--port", type=int, default=8766, help="WebSocket port")
     parser.add_argument("--channels", type=int, nargs="+", default=[1,2,3,4], help="Channels to stream")
     parser.add_argument("-v", "--verbose", action="store_true", help="Debug logging")
     

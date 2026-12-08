@@ -12,8 +12,8 @@ import sys
 import logging
 from pathlib import Path
 
-# Add parent to path for imports
-sys.path.insert(0, str(Path(__file__).parent))
+# Add repo root to path for imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 try:
     import websockets

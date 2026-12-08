@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,18 +24,6 @@ def parse_args() -> argparse.Namespace:
 
 def run_cmd(cmd: list[str], cwd: Path) -> None:
     subprocess.run(cmd, cwd=str(cwd), check=True)
-
-
-def resolve_script(repo_root: Path, debug_name: str, legacy_name: str) -> Path | None:
-    debug_path = repo_root / "debug" / debug_name
-    if debug_path.is_file() and os.access(debug_path, os.X_OK):
-        return debug_path
-
-    legacy_path = repo_root / legacy_name
-    if legacy_path.is_file() and os.access(legacy_path, os.X_OK):
-        return legacy_path
-
-    return None
 
 
 def ensure_repo_venv(repo_root: Path) -> None:
@@ -82,20 +69,15 @@ def run_fast(repo_root: Path) -> None:
 
 def run_scope(repo_root: Path) -> None:
     print("=== SCOPE TESTS ===")
-    script = resolve_script(repo_root, "test_scope.sh", "test_scope.sh")
-    if script is None:
-        print("SKIP: debug/test_scope.sh not executable")
-        return
-    run_cmd([str(script)], cwd=repo_root)
+    run_cmd([sys.executable, str(repo_root / "scripts" / "test_scope.py")], cwd=repo_root)
 
 
 def run_acq(repo_root: Path) -> None:
     print("=== ACQUISITION SMOKE ===")
-    script = resolve_script(repo_root, "test_acquisition.sh", "test_acquisition.sh")
-    if script is None:
-        print("SKIP: debug/test_acquisition.sh not executable")
-        return
-    run_cmd([str(script)], cwd=repo_root)
+    run_cmd(
+        [sys.executable, str(repo_root / "scripts" / "test_acquisition.py"), "--skip-if-missing"],
+        cwd=repo_root,
+    )
 
 
 def run_cli(repo_root: Path) -> None:
