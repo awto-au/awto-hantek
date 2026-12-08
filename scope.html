@@ -965,8 +965,6 @@
                 <label class="switch-wrap"><input id="highContrastScaleCheckbox" type="checkbox" checked> High Contrast Scale</label>
             </div>
 
-            </div>
-
             <div class="status disconnected status-inline" id="status">Disconnected</div>
         </div>
 
@@ -1086,6 +1084,15 @@
                                 style="width:100%;margin:4px 0;" oninput="updateTriggerLevelDisplay()" />
                             <span id="triggerLevelDisplay" class="trig-level-val">2048 (0.00V)</span>
                         </div>
+                    </div>
+
+                    <!-- Specs toggle -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">Specs</div>
+                        <div class="trig-row">
+                            <button id="specToggleBtn" aria-expanded="false" onclick="toggleSpecsPanel()" style="font-size:10px;padding:2px 6px;width:100%;">Show ▾</button>
+                        </div>
+                        <div id="specsPanel" class="specs-panel hidden" style="font-size:10px;margin-top:4px;"></div>
                     </div>
 
                     <!-- Trigger status -->
@@ -1242,18 +1249,11 @@
                 <span class="status-key95">FPS</span>
                 <span class="status-val95" id="infoFps">0</span>
             </div>
-        </div>
-
-        <!-- Self-test panel -->
-        <div id="selfTestPanel" class="hidden" style="padding:6px 10px;background:var(--panel);border:1px solid var(--panel-border);border-radius:3px;font-size:11px;">
-            <span style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;">Self-test</span>
-            <span id="selfTestStatus" style="margin-left:8px;">—</span>
-        </div>
-
-        <!-- Specs toggle panel -->
-        <div style="padding:4px 10px;background:var(--panel);border:1px solid var(--panel-border);border-radius:3px;">
-            <button id="specToggleBtn" aria-expanded="false" onclick="toggleSpecsPanel()" style="font-size:11px;padding:2px 8px;">Specs ▾</button>
-            <div id="specsPanel" class="specs-panel hidden"></div>
+            <!-- Self-test result inline in status bar -->
+            <div class="status-cell95" id="selfTestPanel" style="display:none;">
+                <span class="status-key95">Self-test</span>
+                <span class="status-val95" id="selfTestStatus">—</span>
+            </div>
         </div>
     </div>
 
@@ -1589,7 +1589,7 @@
         function startSelfTest(rate) {
             const panel = document.getElementById("selfTestPanel");
             const status = document.getElementById("selfTestStatus");
-            if (panel) panel.classList.remove("hidden");
+            if (panel) panel.style.display = "";
             if (status) status.textContent = `Running… (${SELF_TEST_DURATION_MS} ms)`;
         }
 
@@ -2357,7 +2357,7 @@
 
             connectInProgress = true;
             const host = window.location.hostname || "localhost";
-            const wsUrl = `ws://${host}:8765`;
+            const wsUrl = `ws://${host}:8766`;
             if (fromAuto) {
                 document.getElementById("infoStatus").textContent = "Searching for scope...";
             }
