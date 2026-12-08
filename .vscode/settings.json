@@ -16,10 +16,7 @@
     ".venv-ft": true,
     ".tmp": false,
     "reference": true
-  },
-  "chat.agent.allowedNetworkDomains": [
-    "*.github.com"
-  ],
+},
   "chat.agent.sandbox.FileSystem.linux": {
     "denyRead": [
       "/home/dan"
@@ -442,5 +439,5 @@
       "/dev/ttyUSB99",
       "/dev/ttyUSB100"
     ]
-  }
+}
 }
