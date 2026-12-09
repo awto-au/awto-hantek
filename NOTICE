@@ -1,0 +1,9 @@
+awto-hantek
+Copyright 2025 awto-au
+
+This project includes code derived from hantek1008py by Mathias Graßmann (mfg92),
+licensed under the Apache License 2.0.
+Original source: https://github.com/mfg92/hantek1008py
+
+The derived file is hantek1008/driver.py. Modifications are listed at the top of
+that file.
