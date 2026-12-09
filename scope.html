@@ -1814,15 +1814,6 @@
                     setSpecsModalOpen(false);
                     setInfoModalOpen(false);
                 }
-                if (event.ctrlKey && (event.key === "=" || event.key === "+" || event.key === "-" || event.key === "0")) {
-                    event.preventDefault();
-                    if (event.key === "0") {
-                        zoomLevel = 1.0;
-                    } else {
-                        const factor = (event.key === "=" || event.key === "+") ? 1.25 : 1 / 1.25;
-                        zoomLevel = Math.max(1.0, Math.min(64.0, zoomLevel * factor));
-                    }
-                }
             });
 
             function onCanvasWheel(e) {
