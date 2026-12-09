@@ -105,11 +105,12 @@ class SoftwareTrigger:
     on the same edge.
     """
 
-    def __init__(self, channel: int, slope: str, level_v: float, holdoff: int = 20) -> None:
+    def __init__(self, channel: int, slope: str, level_v: float, holdoff: int = 20, hysteresis: float = 0.0) -> None:
         self.channel = channel      # 0-indexed
         self.slope = slope          # "rising" | "falling"
         self.level_v = level_v
         self.holdoff = holdoff      # minimum samples between triggers
+        self.hysteresis = hysteresis  # voltage band; widens threshold to suppress noise
         self._prev: Optional[float] = None
         self._holdoff_count: int = 0
 
@@ -130,10 +131,11 @@ class SoftwareTrigger:
         if prev is None:
             return False
 
-        if self.slope == "rising" and prev < self.level_v <= curr:
+        h = self.hysteresis / 2
+        if self.slope == "rising" and prev < self.level_v - h <= curr:
             self._holdoff_count = self.holdoff
             return True
-        if self.slope == "falling" and prev > self.level_v >= curr:
+        if self.slope == "falling" and prev > self.level_v + h >= curr:
             self._holdoff_count = self.holdoff
             return True
         return False
@@ -289,10 +291,11 @@ async def stream_roll_data(websocket, rate: float, sample_num: int, cmd: Optiona
     trig_level_adc = int(cmd.get("trigger_level", 2048))
     trig_level_v = (trig_level_adc / 4095.0) * 5.0 - 2.5
     holdoff = int(cmd.get("holdoff", 20))
+    hysteresis = float(cmd.get("hysteresis", 0.0))
 
     sw_trig: Optional[SoftwareTrigger] = (
         None if free_run
-        else SoftwareTrigger(channel=trig_ch, slope=slope, level_v=trig_level_v, holdoff=holdoff)
+        else SoftwareTrigger(channel=trig_ch, slope=slope, level_v=trig_level_v, holdoff=holdoff, hysteresis=hysteresis)
     )
 
     self_test_sent = False

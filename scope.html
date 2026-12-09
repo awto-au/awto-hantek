@@ -939,6 +939,19 @@
                 justify-content: flex-start;
             }
         }
+
+        /* Measurements table */
+        .meas-table { width: 100%; border-collapse: collapse; font-size: 9px; }
+        .meas-table th { color: var(--text-dim); font-weight: 400; padding: 1px 2px; text-align: right; }
+        .meas-table td { padding: 1px 2px; text-align: right; font-variant-numeric: tabular-nums; }
+        .meas-table td:first-child { text-align: left; font-weight: 700; }
+
+        /* FFT canvas */
+        #fftCanvas { display: none; width: 100%; height: 80px; margin-top: 4px;
+                     border: 1px solid var(--panel-border); background: #0a0c10; }
+
+        /* Single-shot badge */
+        .single-badge { font-size: 9px; color: var(--accent); margin-left: 4px; }
     </style>
 </head>
 <body>
@@ -1069,6 +1082,24 @@
                             </select>
                         </div>
                         <div class="trig-row">
+                            <label>Mode</label>
+                            <select id="trigModeSelect" onchange="onTrigModeChange()">
+                                <option value="auto">Auto</option>
+                                <option value="normal">Normal</option>
+                                <option value="single">Single</option>
+                            </select>
+                            <span class="single-badge" id="singleBadge" style="display:none;">READY</span>
+                        </div>
+                        <div class="trig-row">
+                            <label>Hyst</label>
+                            <select id="trigHysteresisSelect">
+                                <option value="0">Off</option>
+                                <option value="0.1">0.1 V</option>
+                                <option value="0.2">0.2 V</option>
+                                <option value="0.5">0.5 V</option>
+                            </select>
+                        </div>
+                        <div class="trig-row">
                             <label>Holdoff</label>
                             <select id="triggerHoldoffSelect">
                                 <option value="5">5 Sa</option>
@@ -1103,6 +1134,45 @@
                             <span class="trig-status-text" id="trigStatusText">Idle</span>
                             <span class="trig-count" id="trigCount"></span>
                             <span id="trigSourceBadge"></span>
+                        </div>
+                    </div>
+
+                    <!-- Measurements section -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">Measure</div>
+                        <table class="meas-table">
+                            <thead><tr><th>Ch</th><th>Vpp</th><th>Vrms</th><th>Hz</th></tr></thead>
+                            <tbody id="measTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- FFT section -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">FFT
+                            <label style="font-weight:400;font-size:9px;margin-left:4px;">
+                                <input type="checkbox" id="fftEnableCheck" onchange="onFFTToggle()"> on
+                            </label>
+                        </div>
+                        <div id="fftControls" style="display:none;">
+                            <div class="trig-row">
+                                <label>Ch</label>
+                                <select id="fftChSelect">
+                                    <option value="0">CH1</option><option value="1">CH2</option>
+                                    <option value="2">CH3</option><option value="3">CH4</option>
+                                    <option value="4">CH5</option><option value="5">CH6</option>
+                                    <option value="6">CH7</option><option value="7">CH8</option>
+                                </select>
+                            </div>
+                        </div>
+                        <canvas id="fftCanvas"></canvas>
+                    </div>
+
+                    <!-- Export section -->
+                    <div class="trig-section">
+                        <div class="trig-section-title">Export</div>
+                        <div class="trig-row" style="gap:4px;">
+                            <button onclick="exportPNG()" style="flex:1;font-size:9px;padding:2px 4px;">PNG</button>
+                            <button onclick="exportCSV()" style="flex:1;font-size:9px;padding:2px 4px;">CSV</button>
                         </div>
                     </div>
 
@@ -1296,6 +1366,9 @@
         let legendSplitPct = 50;
     let trigEventCount = 0;
     let trigLedTimer = null;
+    let trigMode = "auto";      // "auto" | "normal" | "single"
+    let singleShotFired = false;
+    let fftEnabled = false;
 
         // Vendor specifications for Hantek 1008C
         const vendorSpecs = {
@@ -1542,6 +1615,7 @@
             payload.trigger_level = parseInt(document.getElementById("triggerLevelSlider").value, 10) || 2048;
             payload.free_run = document.getElementById("freeRunCheckbox").checked;
             payload.holdoff = parseInt(document.getElementById("triggerHoldoffSelect").value, 10) || 20;
+            payload.hysteresis = parseFloat(document.getElementById("trigHysteresisSelect")?.value || "0") || 0.0;
             if (mode === "roll") {
                 payload.rate = parseFloat(document.getElementById("rateSelect").value) || 440;
             }
@@ -2334,6 +2408,8 @@
 
             if (now - lastStatsUpdateMs >= STATS_UPDATE_INTERVAL_MS) {
                 updateLiveChannelTable();
+                updateMeasurements();
+                if (fftEnabled) drawFFT();
                 lastStatsUpdateMs = now;
             }
 
@@ -2440,6 +2516,13 @@
                 if (msg.type === "trigger_event") {
                     trigEventCount++;
                     setTrigLed("fired");
+                    if (trigMode === "single" && !singleShotFired) {
+                        singleShotFired = true;
+                        document.getElementById("singleBadge").textContent = "TRIG";
+                        if (ws && ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({ type: "stop_stream" }));
+                        }
+                    }
                     const src = msg.source === "hardware" ? "hw" : "sw";
                     document.getElementById("trigCount").textContent =
                         `#${trigEventCount}  CH${msg.trigger_ch} ${msg.slope}  ${msg.trigger_level_v?.toFixed(2) ?? "--"}V`;
@@ -2521,6 +2604,8 @@
             }
 
             clearWaveformState();
+            saveSettings();
+            singleShotFired = false;
             const payload = streamPayload();
             document.getElementById("infoRate").textContent = payload.mode === "burst"
                 ? `${(payload.ns_per_div / 1000).toFixed(0)} us/div`
@@ -2596,6 +2681,212 @@
             updateLegend();
         }
 
+        // ── Persistence (#9) ─────────────────────────────────────────────────
+        function saveSettings() {
+            try {
+                localStorage.setItem("hantek_settings", JSON.stringify({
+                    rate: document.getElementById("rateSelect")?.value,
+                    mode: document.getElementById("modeSelect")?.value,
+                    nsPerDiv: document.getElementById("nsPerDivSelect")?.value,
+                    freeRun: document.getElementById("freeRunCheckbox")?.checked,
+                    trigCh: document.getElementById("triggerChSelect")?.value,
+                    slope: document.getElementById("triggerSlopeSelect")?.value,
+                    trigLevel: document.getElementById("triggerLevelSlider")?.value,
+                    holdoff: document.getElementById("triggerHoldoffSelect")?.value,
+                    trigMode: document.getElementById("trigModeSelect")?.value,
+                    hysteresis: document.getElementById("trigHysteresisSelect")?.value,
+                    channels: Array.from(selectedChannels),
+                    channelVdivs,
+                }));
+            } catch (_) {}
+        }
+
+        function loadSettings() {
+            try {
+                const s = JSON.parse(localStorage.getItem("hantek_settings") || "{}");
+                const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+                const chk = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.checked = v; };
+                set("rateSelect", s.rate);
+                set("modeSelect", s.mode);
+                set("nsPerDivSelect", s.nsPerDiv);
+                chk("freeRunCheckbox", s.freeRun);
+                set("triggerChSelect", s.trigCh);
+                set("triggerSlopeSelect", s.slope);
+                set("triggerLevelSlider", s.trigLevel);
+                set("triggerHoldoffSelect", s.holdoff);
+                set("trigModeSelect", s.trigMode);
+                set("trigHysteresisSelect", s.hysteresis);
+                if (Array.isArray(s.channels)) selectedChannels = new Set(s.channels);
+                if (Array.isArray(s.channelVdivs) && s.channelVdivs.length === 8) channelVdivs = s.channelVdivs;
+                if (s.trigMode) { trigMode = s.trigMode; }
+                syncTriggerControls();
+                updateTriggerLevelDisplay();
+            } catch (_) {}
+        }
+
+        // ── Save/Recall (#10) ─────────────────────────────────────────────────
+        function exportPNG() {
+            const c = document.getElementById("scopeCanvas");
+            if (!c) return;
+            const a = document.createElement("a");
+            a.download = `hantek_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
+            a.href = c.toDataURL("image/png");
+            a.click();
+        }
+
+        function exportCSV() {
+            const chList = Array.from(selectedChannels).sort((a, b) => a - b);
+            const len = Math.max(0, ...chList.map(c => (samples[c] || []).length));
+            const header = ["sample", ...chList.map(c => `CH${c + 1}`)].join(",");
+            const rows = [];
+            for (let i = 0; i < len; i++) {
+                rows.push([i, ...chList.map(c => {
+                    const v = (samples[c] || [])[i];
+                    return v !== undefined ? v.toFixed(4) : "";
+                })].join(","));
+            }
+            const blob = new Blob([header + "\n" + rows.join("\n")], { type: "text/csv" });
+            const a = document.createElement("a");
+            a.download = `hantek_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+            a.href = URL.createObjectURL(blob);
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+
+        // ── Measurements (#7) ─────────────────────────────────────────────────
+        function computeMeasurements(data) {
+            if (!data || data.length < 8) return null;
+            const n = data.length;
+            let vmin = data[0], vmax = data[0], sum2 = 0;
+            for (let i = 0; i < n; i++) {
+                const v = data[i];
+                if (v < vmin) vmin = v;
+                if (v > vmax) vmax = v;
+                sum2 += v * v;
+            }
+            const vrms = Math.sqrt(sum2 / n);
+            const mean = (vmin + vmax) / 2;
+            let crossings = 0;
+            for (let i = 1; i < n; i++) {
+                if (data[i - 1] < mean && data[i] >= mean) crossings++;
+            }
+            const rate = parseFloat(document.getElementById("rateSelect")?.value) || 440;
+            const duration = n / rate;
+            const freq = crossings > 1 ? (crossings - 1) / duration : null;
+            return { vpp: vmax - vmin, vmin, vmax, vrms, freq };
+        }
+
+        function updateMeasurements() {
+            const tbody = document.getElementById("measTableBody");
+            if (!tbody) return;
+            const chList = Array.from(selectedChannels).sort((a, b) => a - b).slice(0, 4);
+            tbody.innerHTML = chList.map(ch => {
+                const m = computeMeasurements(samples[ch]);
+                if (!m) return `<tr><td style="color:${colors[ch]}">CH${ch + 1}</td><td colspan="3">—</td></tr>`;
+                return `<tr>
+                    <td style="color:${colors[ch]}">CH${ch + 1}</td>
+                    <td>${m.vpp.toFixed(3)}</td>
+                    <td>${m.vrms.toFixed(3)}</td>
+                    <td>${m.freq ? m.freq.toFixed(1) : "—"}</td>
+                </tr>`;
+            }).join("");
+        }
+
+        // ── FFT (#8) ──────────────────────────────────────────────────────────
+        function fftRadix2(re, im) {
+            const N = re.length;
+            let j = 0;
+            for (let i = 1; i < N; i++) {
+                let bit = N >> 1;
+                for (; j & bit; bit >>= 1) j ^= bit;
+                j ^= bit;
+                if (i < j) {
+                    [re[i], re[j]] = [re[j], re[i]];
+                    [im[i], im[j]] = [im[j], im[i]];
+                }
+            }
+            for (let len = 2; len <= N; len <<= 1) {
+                const ang = -2 * Math.PI / len;
+                const wr0 = Math.cos(ang), wi0 = Math.sin(ang);
+                for (let i = 0; i < N; i += len) {
+                    let wr = 1, wi = 0;
+                    for (let k = 0; k < len >> 1; k++) {
+                        const p = i + k, q = i + k + (len >> 1);
+                        const tr = re[q] * wr - im[q] * wi;
+                        const ti = re[q] * wi + im[q] * wr;
+                        re[q] = re[p] - tr; im[q] = im[p] - ti;
+                        re[p] += tr; im[p] += ti;
+                        const wr2 = wr * wr0 - wi * wi0;
+                        wi = wr * wi0 + wi * wr0; wr = wr2;
+                    }
+                }
+            }
+        }
+
+        function drawFFT() {
+            const fftCanvas = document.getElementById("fftCanvas");
+            if (!fftCanvas || fftCanvas.style.display === "none") return;
+            const ch = parseInt(document.getElementById("fftChSelect")?.value || "0", 10);
+            const src = samples[ch] || [];
+            const N = 512;
+            if (src.length < N) return;
+            const re = new Float32Array(src.slice(-N));
+            const im = new Float32Array(N);
+            // Hann window
+            for (let i = 0; i < N; i++) re[i] *= 0.5 * (1 - Math.cos(2 * Math.PI * i / (N - 1)));
+            fftRadix2(re, im);
+            const mag = new Float32Array(N >> 1);
+            let maxMag = 1e-9;
+            for (let k = 0; k < N >> 1; k++) {
+                mag[k] = Math.sqrt(re[k] * re[k] + im[k] * im[k]) / N;
+                if (mag[k] > maxMag) maxMag = mag[k];
+            }
+            const ctx2 = fftCanvas.getContext("2d");
+            const W = fftCanvas.width, H = fftCanvas.height;
+            ctx2.clearRect(0, 0, W, H);
+            ctx2.fillStyle = "#0a0c10";
+            ctx2.fillRect(0, 0, W, H);
+            ctx2.strokeStyle = colors[ch] || "#7fd3bc";
+            ctx2.lineWidth = 1;
+            ctx2.beginPath();
+            for (let k = 0; k < N >> 1; k++) {
+                const x = (k / (N >> 1)) * W;
+                const y = H - (mag[k] / maxMag) * H * 0.9;
+                k === 0 ? ctx2.moveTo(x, y) : ctx2.lineTo(x, y);
+            }
+            ctx2.stroke();
+            const rate = parseFloat(document.getElementById("rateSelect")?.value) || 440;
+            ctx2.fillStyle = "rgba(100,120,140,0.8)";
+            ctx2.font = "8px monospace";
+            ctx2.fillText(`0 Hz`, 2, H - 2);
+            ctx2.fillText(`${(rate / 2).toFixed(0)} Hz`, W - 36, H - 2);
+        }
+
+        function onFFTToggle() {
+            fftEnabled = document.getElementById("fftEnableCheck")?.checked || false;
+            const c = document.getElementById("fftCanvas");
+            const ctrl = document.getElementById("fftControls");
+            if (c) c.style.display = fftEnabled ? "" : "none";
+            if (ctrl) ctrl.style.display = fftEnabled ? "" : "none";
+            if (fftEnabled && c) {
+                c.width = c.offsetWidth || 150;
+                c.height = 80;
+            }
+        }
+
+        // ── Advanced Triggers (#6) ────────────────────────────────────────────
+        function onTrigModeChange() {
+            trigMode = document.getElementById("trigModeSelect")?.value || "auto";
+            const badge = document.getElementById("singleBadge");
+            if (badge) badge.style.display = trigMode === "single" ? "" : "none";
+            if (trigMode === "auto") {
+                document.getElementById("freeRunCheckbox").checked = true;
+            } else {
+                document.getElementById("freeRunCheckbox").checked = false;
+            }
+            syncTriggerControls();
+        }
+
         window.addEventListener("load", () => {
             initCanvas();
             initTopMenu();
@@ -2623,7 +2914,8 @@
                 triggerLevelSlider.addEventListener("input", updateTriggerLevelDisplay);
                 updateTriggerLevelDisplay(); // Initialize display
             }
-            
+
+            loadSettings();
             ensureAutoConnectLoop();
             connect(true);
         });
