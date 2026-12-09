@@ -1,7 +1,7 @@
 # This file is derived from hantek1008py by Mathias Graßmann (mfg92), licensed under
 # the Apache License 2.0.  Original source: https://github.com/mfg92/hantek1008py
 #
-# Modifications made for hantek1008c-linux-gui:
+# Modifications made for awto-hantek:
 #   - Replaced brittle assert checks on init responses with log.debug() so the
 #     driver works on devices with slightly different firmware responses
 #   - Removed 0xc2 command from burst loop
@@ -11,6 +11,27 @@
 #   - Added reconfigure() to switch channels/trigger without a full USB reinit
 #   - Added _hw_trigger_ac_payload() computing pre-trigger depth per channel count
 #   - Extended Hantek1008.__init__ with trigger_channel, trigger_slope, trigger_level
+#
+# --- Hardware reference (Hantek 1008C) ---
+# USB VID/PID: 0x0783:0x5725  ("C3PO YDJ-2088" in Linux — the USB descriptor string)
+# MCU:  STM32F103C6T6A (early, 2012) / STM32F103C8T6 (2018+)
+#       ARM Cortex-M3 @ 48 MHz; 32–64 KB Flash, 10–20 KB RAM
+#       No external ADC or USB chip — both are built into the STM32F103.
+# ADC:  STM32 internal 12-bit ADC; midpoint 2048 = 0 V; 3 gain ranges:
+#       0.02 V/div (±500 mV), 0.125 V/div (±3.125 V), 1.0 V/div (±25 V)
+#       Switched by NXP 74HCT4051D 8:1 analog mux (one per channel × 8).
+#       Non-linearity warning: 0.02 V/div range is only linear +500 mV → −80 mV.
+#       Zero offset drifts ~50 mV (on ±20 V scale) with temperature; allow
+#       several minutes warm-up before trusting calibration.
+# Opamp: TI TLV272 dual rail-to-rail (MSOP-8); marked "TI 25 AVG" (2012) /
+#        "TI 86 AVG" (2018); one per analog channel × 8.
+# Waveform generator path: 3× 74HC595 shift registers + MM74HC244SJ octal buffer.
+# USB transport: Vendor-Specific class (0xFF), bulk only, 64-byte max packet.
+#   EP1 IN  = device→host data
+#   EP2 OUT = host→device commands
+#   Protocol: command-response pairs; device echoes cmd byte as response[0].
+#   Keepalive: F3 ping required every ≤7 s or device logically disconnects.
+# Teardown photos: https://sigrok.org/wiki/Hantek_1008C#Photos
 import usb.core
 import usb.util
 import usb.backend
@@ -39,14 +60,7 @@ except ImportError:
 
 assert sys.version_info >= (3, 6)
 
-"""
- To get access to the USB Device:
-
- 1. create file "/etc/udev/rules.d/99-hantek1008.rules" with content:
-    ACTION=="add", SUBSYSTEM=="usb", ATTRS{idVendor}=="0783", ATTR{idProduct}=="5725", MODE="0666"
- 2. sudo udevadm control -R
- 3. Replug the device
-"""
+# USB access: install udev/60-hantek-1008C.rules then replug the device.
 
 
 class Hantek1008Raw:
@@ -58,16 +72,19 @@ class Hantek1008Raw:
     # channel_id/channel_index are zero based
     # channel names are one based
 
-    __MAX_PACKAGE_SIZE: int = 64
+    __MAX_PACKAGE_SIZE: int = 64  # USB FS bulk max; STM32 EP size
+    # 3 hardware gain settings — switched by 74HCT4051D analog mux per channel
     __VSCALE_FACTORS: List[float] = [0.02, 0.125, 1.0]
+    # Roll-mode rate → A3 command id. STM32 ADC mux cycles all active channels;
+    # 440 Sa/s is the 8-channel rate. Fewer channels → proportionally faster
+    # (see actual_sampling_rate_factor). Sent via A3 command.
     __roll_mode_sampling_rate_to_id_dic: Dict[float, int] = \
         {440: 0x18, 220: 0x19, 88: 0x1a, 44: 0x1b,
          22: 0x1c, 11: 0x1d, 5: 0x1e, 2: 0x1f,
          1: 0x20, 0.5: 0x21, 0.25: 0x22, 0.125: 0x23,
          1.0/16: 0x24}
-    # ids for all valid nanoseconds per div. These ns_per_divs have following pattern:  (1|2|3){0}
-    # eg. 10, 2000 or 5. Maximum is 200_000_000
-    # a div contains around 25 samples
+    # Burst-mode ns/div → A3 id. Pattern: (1|2|5) × 10^n; max 200 ms/div.
+    # ~25 samples per div; full buffer = 4000 shorts = 2 × 2000-sample halves.
     __burst_mode_ns_per_div_to_id_dic = {({0: 1, 1: 2, 2: 5}[id % 3] * 10 ** (id // 3)): id for id in range(26)}
 
     def __init__(self, ns_per_div: int = 500_000,
@@ -219,6 +236,8 @@ class Hantek1008Raw:
         return samples[0:sample_length]
 
     def __send_a55a_command(self, attempts: int=20) -> None:
+        # A5 5A: poll until hardware trigger fires. Returns 0/1 = not ready, 2/3 = ready.
+        # 20 ms between polls; F3 ping keeps the 7 s watchdog alive during the wait.
         responses = []
         for i in range(attempts):
             response = self.__send_cmd(0xa5, parameter=[0x5a], response_length=1)
@@ -260,10 +279,8 @@ class Hantek1008Raw:
         return Hantek1008Raw.__VSCALE_FACTORS.index(vs_factor) + 1
 
     def __send_set_vertical_scale(self, scale_factors: List[float]) -> None:
-        """send the a2 command to set the vertical sample scale factor per channel.
-        Only following values are allowed: 1.0, 0.125, 0.02 [TODO: check] Volt/Div.
-        scale_factor must be an array of length 8 with a float scale value for each channel.
-        Or a single float, than all channel will have that scale factor"""
+        """A2 command: set gain range per channel (controls 74HCT4051D analog mux).
+        Valid: 0.02, 0.125, 1.0 V/div. 213 ms settle delay required after switching."""
         assert all(x in Hantek1008Raw.__VSCALE_FACTORS for x in scale_factors)
         scale_factor_id: List[int] = [Hantek1008Raw._vertical_scale_factor_to_id(sf) for sf in scale_factors]
         self.__send_cmd(0xa2, parameter=scale_factor_id, sec_till_response_request=0.2132)
@@ -299,6 +316,7 @@ class Hantek1008Raw:
         self.__send_cmd(0xab, parameter=int.to_bytes(level, length=2, byteorder="big", signed=False))
 
     def __send_ping(self, sec_till_start: float=0) -> None:
+        # F3 keepalive: required every ≤7 s or device logically disconnects
         self.__send_cmd(0xf3, sec_till_start=sec_till_start)
 
     def init(self) -> None:
