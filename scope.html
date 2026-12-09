@@ -947,7 +947,7 @@
         .meas-table td:first-child { text-align: left; font-weight: 700; }
 
         /* FFT canvas */
-        #fftCanvas { display: none; width: 100%; height: 80px; margin-top: 4px;
+        #fftCanvas { display: none; width: 100%; height: 110px; margin-top: 4px;
                      border: 1px solid var(--panel-border); background: #0a0c10; }
 
         /* Single-shot badge */
@@ -2899,11 +2899,12 @@
             fftEnabled = document.getElementById("fftEnableCheck")?.checked || false;
             const c = document.getElementById("fftCanvas");
             const ctrl = document.getElementById("fftControls");
-            if (c) c.style.display = fftEnabled ? "" : "none";
+            if (c) c.style.display = fftEnabled ? "block" : "none";
             if (ctrl) ctrl.style.display = fftEnabled ? "" : "none";
             if (fftEnabled && c) {
                 c.width = c.offsetWidth || 150;
-                c.height = 80;
+                c.height = 110;
+                drawFFT();
             }
         }
 
