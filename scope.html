@@ -1369,6 +1369,7 @@
     let trigMode = "auto";      // "auto" | "normal" | "single"
     let singleShotFired = false;
     let fftEnabled = false;
+    let zoomLevel = 1.0;        // horizontal display zoom: 1× = full history, 2× = half, etc.
 
         // Vendor specifications for Hantek 1008C
         const vendorSpecs = {
@@ -1430,8 +1431,8 @@
             }
             const rate = getCurrentMeasuredRate();
             if (!Number.isFinite(rate) || rate <= 0) return 0;
-            // Full width displays HISTORY_SIZE samples; assume classic 10 horizontal divisions.
-            return (HISTORY_SIZE / rate) / 10;
+            // Full width displays HISTORY_SIZE/zoomLevel samples across 10 divisions.
+            return (HISTORY_SIZE / zoomLevel / rate) / 10;
         }
 
         function updateScaleOverlay() {
@@ -1814,6 +1815,14 @@
                     setInfoModalOpen(false);
                 }
             });
+
+            function onCanvasWheel(e) {
+                e.preventDefault();
+                const factor = e.deltaY < 0 ? 1.25 : 1 / 1.25;
+                zoomLevel = Math.max(1.0, Math.min(64.0, zoomLevel * factor));
+            }
+            canvas.addEventListener("wheel", onCanvasWheel, { passive: false });
+            logicCanvas.addEventListener("wheel", onCanvasWheel, { passive: false });
         }
 
         function resizeCanvas() {
@@ -2167,10 +2176,12 @@
                 logicCtx.globalAlpha = 1.0;
                 logicCtx.beginPath();
 
-                for (let i = 0; i < wave.length; i++) {
-                    const x = (i / HISTORY_SIZE) * w;
+                const dispLen = Math.round(HISTORY_SIZE / zoomLevel);
+                const startI = Math.max(0, wave.length - dispLen);
+                for (let i = startI; i < wave.length; i++) {
+                    const x = ((i - startI) / dispLen) * w;
                     const y = centerY - (wave[i] * pixelPerVolt);
-                    if (i === 0) {
+                    if (i === startI) {
                         logicCtx.moveTo(x, y);
                     } else {
                         logicCtx.lineTo(x, y);
@@ -2363,11 +2374,13 @@
                 }
                 const pixelPerVolt = (h / 2) / (channelVdivs[ch] || 1.0);
 
+                const dispLen = Math.round(HISTORY_SIZE / zoomLevel);
+                const startI = Math.max(0, wave.length - dispLen);
                 ctx.beginPath();
-                for (let i = 0; i < wave.length; i++) {
-                    const x = (i / HISTORY_SIZE) * w;
+                for (let i = startI; i < wave.length; i++) {
+                    const x = ((i - startI) / dispLen) * w;
                     const y = centerY - (wave[i] * pixelPerVolt);
-                    if (i === 0) {
+                    if (i === startI) {
                         ctx.moveTo(x, y);
                     } else {
                         ctx.lineTo(x, y);
@@ -2380,6 +2393,14 @@
                 ctx.globalAlpha = 1.0;
                 ctx.strokeStyle = colors[ch];
                 ctx.stroke();
+            }
+
+            if (zoomLevel > 1.01) {
+                ctx.fillStyle = "rgba(127,211,188,0.75)";
+                ctx.font = "bold 11px monospace";
+                ctx.textAlign = "right";
+                ctx.fillText(`${zoomLevel.toFixed(1)}×`, w - 6, 14);
+                ctx.textAlign = "left";
             }
 
             if (drawPulse > 0.01) {
