@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""
-Direct USB throughput and latency benchmarking for Hantek 1008C.
+"""Direct USB throughput and latency benchmarking for Hantek 1008C.
 
-Measures:
-- USB write/read latency (per operation)
-- Sustained throughput at each sample rate (1-440 Sa/s)
-- Channel count impact on throughput
-- Buffer efficiency and sample loss
+Measures per-sample round-trip latency and sustained throughput at each rate.
 
 Usage:
-    python test_usb_direct.py [--rate RATE] [--duration SECONDS] [--channels N]
-    
-Example:
-    python test_usb_direct.py --rate 440 --duration 30 --channels 8
+    python scripts/test_usb_direct.py [--rate RATE] [--duration SECONDS] [--channels N]
 """
 
 import sys
 import time
 import statistics
+from pathlib import Path
 from typing import Tuple, List
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+LOG_DIR = REPO / "tmp" / "logs"
+LOG_FILE = LOG_DIR / "test_usb_direct.log"
+
 from hantek1008 import Hantek1008
 import logging
 
@@ -43,10 +42,10 @@ class USBBenchmark:
             self.device = Hantek1008(active_channels=active)
             self.device.connect()
             self.device.init()
-            print(f"✓ Device connected ({self.channels} channels)")
+            print(f"Device connected ({self.channels} channels)")
             return True
         except Exception as e:
-            print(f"✗ Failed to connect: {e}")
+            print(f"Failed to connect: {e}")
             return False
     
     def measure_latency(self, samples: int = 100) -> Tuple[float, float, float]:
@@ -71,17 +70,17 @@ class USBBenchmark:
                     break
 
             if not sample_times:
-                print("✗ No samples")
+                print("No samples")
                 return (0.0, 0.0, 0.0)
 
             min_lat = min(sample_times)
             avg_lat = statistics.mean(sample_times)
             max_lat = max(sample_times)
-            print(f"✓ Done ({sample_count} samples, avg={avg_lat:.2f}ms)")
+            print(f"Done ({sample_count} samples, avg={avg_lat:.2f}ms)")
             return (min_lat, avg_lat, max_lat)
 
         except Exception as e:
-            print(f"✗ Error: {e}")
+            print(f"Error: {e}")
             return (0.0, 0.0, 0.0)
     
     def measure_throughput(self, rate: int, duration: int = 10) -> dict:
@@ -139,7 +138,7 @@ class USBBenchmark:
             }
             
         except Exception as e:
-            print(f"✗ {e}")
+            print(f"Error: {e}")
             return {
                 "rate": rate,
                 "rows_per_sec": 0,
@@ -149,7 +148,7 @@ class USBBenchmark:
                 "samples": 0,
                 "error": str(e)
             }
-    
+
     def run_stress_test(self, rate: int = 440, duration: int = 60) -> dict:
         """Run sustained stress test to detect sample loss/jitter.
         
@@ -200,23 +199,24 @@ class USBBenchmark:
             }
             
         except Exception as e:
-            print(f"✗ {e}")
+            print(f"Error: {e}")
             return {"error": str(e)}
 
 def main():
     import argparse
-    
+
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+
     parser = argparse.ArgumentParser(description="USB throughput and latency benchmark for Hantek 1008C")
     parser.add_argument("--rate", type=int, default=440, help="Sample rate (Sa/s)")
     parser.add_argument("--duration", type=int, default=10, help="Test duration (seconds)")
     parser.add_argument("--channels", type=int, default=8, help="Active channels (1-8)")
     parser.add_argument("--stress", action="store_true", help="Run extended stress test (60+ seconds)")
-    
+
     args = parser.parse_args()
-    
+
     bench = USBBenchmark(channels=args.channels)
-    
-    # Connect
+
     if not bench.connect():
         sys.exit(1)
     

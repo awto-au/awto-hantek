@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""
-All-channels sustained-rate acquisition stress test.
+"""All-channels sustained-rate acquisition stress test.
 
-Validates:
-- No sample loss over extended captures (30+ minutes)
-- Timing consistency and jitter under sustained load
-- USB bandwidth utilization at max rates
-- Channel count scaling
+Validates sustained acquisition across all 8 channels: sample counts,
+timing jitter, and USB throughput under load.
 
 Usage:
-    python test_acquisition_stress.py [--rate RATE] [--duration MINUTES] [--interval CHECK_INTERVAL_SEC]
-
-Example:
-    python test_acquisition_stress.py --rate 440 --duration 30 --interval 10
+    python scripts/test_acquisition_stress.py [--rate RATE] [--duration MINUTES] [--interval SEC]
 """
 
 import sys
 import time
 import statistics
-from datetime import datetime, timedelta
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+LOG_DIR = REPO / "tmp" / "logs"
+LOG_FILE = LOG_DIR / "test_acquisition_stress.log"
+
 from hantek1008 import Hantek1008
 import logging
 
@@ -38,36 +37,36 @@ class AcquisitionStressTest:
         }
     
     def connect(self):
-        """Connect to device."""
+        """Connect to device (all 8 channels)."""
         try:
-            self.device = Hantek1008()
-            print("✓ Device connected\n")
+            self.device = Hantek1008(active_channels=list(range(8)))
+            self.device.connect()
+            self.device.init()
+            print("Device connected")
             return True
         except Exception as e:
-            print(f"✗ Failed to connect: {e}")
+            print(f"Failed to connect: {e}")
             return False
-    
-    def run_stress_test(self, rate: int = 440, duration_minutes: int = 30, 
+
+    def run_stress_test(self, rate: int = 440, duration_minutes: int = 30,
                        check_interval: int = 10) -> dict:
         """Run extended stress test.
-        
+
         Args:
             rate: Sample rate in Sa/s
             duration_minutes: Total test duration in minutes
             check_interval: Print status every N seconds
-            
+
         Returns: dict with comprehensive statistics
         """
         total_duration = duration_minutes * 60
-        expected_rate = rate * 8  # 8 channels = 8 samples per "row" from device
-        
+        expected_rate = rate * 8  # 8 channels per row
+
         print(f"Starting {duration_minutes}-minute stress test @ {rate} Sa/s (all 8 channels)")
-        print(f"Expected: ~{expected_rate} samples/sec (~{expected_rate/1024:.1f}k/sec)")
-        print(f"Time interval monitoring: every {check_interval}s\n")
-        
+        print(f"Expected: ~{expected_rate} samples/sec")
+        print(f"Status every {check_interval}s\n")
+
         try:
-            self.device.set_active_channels([0, 1, 2, 3, 4, 5, 6, 7])  # All channels
-            
             self.stats["start_time"] = time.perf_counter()
             last_status = self.stats["start_time"]
             last_sample_time = self.stats["start_time"]
@@ -182,17 +181,18 @@ class AcquisitionStressTest:
 
 def main():
     import argparse
-    
+
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+
     parser = argparse.ArgumentParser(description="All-channels acquisition stress test")
     parser.add_argument("--rate", type=int, default=440, help="Sample rate (Sa/s)")
     parser.add_argument("--duration", type=int, default=30, help="Duration (minutes)")
     parser.add_argument("--interval", type=int, default=10, help="Status update interval (seconds)")
-    
+
     args = parser.parse_args()
-    
+
     stress = AcquisitionStressTest()
-    
-    # Connect
+
     if not stress.connect():
         sys.exit(1)
     
@@ -232,11 +232,10 @@ def main():
                   f"avg {stats['avg']:.4f}V ± {stats['stdev']:.4f}V")
     
     if results["errors"]:
-        print(f"\nErrors during test:")
+        print("\nErrors:")
         for error in results["errors"]:
             print(f"  - {error}")
-    
-    # Exit code: 0 if successful, 1 if errors
+
     sys.exit(1 if results["errors"] else 0)
 
 if __name__ == "__main__":

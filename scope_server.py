@@ -13,6 +13,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import sys
 import time
 from typing import Any, Optional, Set
@@ -294,9 +295,8 @@ async def stream_roll_data(websocket, rate: float, sample_num: int, cmd: Optiona
         else SoftwareTrigger(channel=trig_ch, slope=slope, level_v=trig_level_v, holdoff=holdoff)
     )
 
-    # Check if using simulated device for self-test
-    is_simulated = isinstance(device, _SimulatedScopeDevice)
-    start_time = time.time() if is_simulated else None
+    self_test_sent = False
+    self_test_start = time.time()
 
     async with device_lock:
         try:
@@ -330,16 +330,18 @@ async def stream_roll_data(websocket, rate: float, sample_num: int, cmd: Optiona
             }))
             sample_num += 1
 
-            # Self-test mode should terminate predictably after at least one sample.
-            if is_simulated and start_time is not None:
-                elapsed = time.time() - start_time
+            if not self_test_sent:
+                elapsed = time.time() - self_test_start
                 if elapsed >= SELF_TEST_DURATION_SEC:
+                    expected = rate * SELF_TEST_DURATION_SEC
+                    status = "pass" if sample_num >= expected * 0.8 else "warn"
                     await websocket.send(json.dumps({
                         "type": "self_test_result",
-                        "status": "pass",
+                        "status": status,
                         "samples_collected": sample_num,
+                        "expected": int(expected),
                     }))
-                    break
+                    self_test_sent = True
 
             await asyncio.sleep(0)
     return sample_num
@@ -431,21 +433,23 @@ async def stream_burst_data(websocket, cmd: dict, sample_num: int) -> int:
     return sample_num
 
 
-async def main_server(port: int, channels: list):
+async def main_server(port: int, channels: list, no_hardware: bool = False):
     """Start the WebSocket server."""
     global device
-    
-    # Connect device
-    try:
-        device = Hantek1008()
-        device.connect()
-        device.init()
-        LOG.info(f"Device connected: 8 channels, valid rates: {device.valid_roll_mode_sampling_rates()}")
-    except Exception as e:
-        LOG.error(f"Failed to connect device: {e}")
-        sys.exit(1)
-    
-    # Start WebSocket server
+
+    if no_hardware:
+        device = _SimulatedScopeDevice()
+        LOG.info("No-hardware mode: simulated device active")
+    else:
+        try:
+            device = Hantek1008()
+            device.connect()
+            device.init()
+            LOG.info(f"Device connected: 8 channels, valid rates: {device.valid_roll_mode_sampling_rates()}")
+        except Exception as e:
+            LOG.error(f"Failed to connect device: {e}")
+            sys.exit(1)
+
     async with websockets.serve(handle_client, "localhost", port):
         LOG.info(f"Scope server listening on ws://localhost:{port}")
         try:
@@ -455,17 +459,42 @@ async def main_server(port: int, channels: list):
             device.close()
 
 
+def print_info():
+    """Print device capabilities and exit (--info mode)."""
+    try:
+        d = Hantek1008()
+        d.connect()
+        d.init()
+        print("Hantek 1008C")
+        print(f"  Channels  {d.channel_count()}")
+        print(f"  Rates     {', '.join(str(r) for r in sorted(d.valid_roll_mode_sampling_rates(), reverse=True))} Sa/s")
+        print(f"  Burst     {min(d.valid_burst_mode_ns_per_divs())} .. {max(d.valid_burst_mode_ns_per_divs())} ns/div")
+        print(f"  V-scales  {', '.join(str(v) for v in d.valid_vscale_factors())} V/div")
+        d.close()
+    except Exception as e:
+        print(f"Device unavailable: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Live oscilloscope WebSocket server")
     parser.add_argument("--port", type=int, default=8766, help="WebSocket port")
     parser.add_argument("--channels", type=int, nargs="+", default=[1,2,3,4], help="Channels to stream")
     parser.add_argument("-v", "--verbose", action="store_true", help="Debug logging")
-    
+    parser.add_argument("--no-hardware", action="store_true",
+                        help="Simulated device — no USB required (also: HANTEK_NO_HW=1)")
+    parser.add_argument("--info", action="store_true", help="Print device capabilities and exit")
+
     args = parser.parse_args()
-    
+
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s [%(name)s] %(levelname)s: %(message)s"
     )
-    
-    asyncio.run(main_server(args.port, args.channels))
+
+    if args.info:
+        print_info()
+        sys.exit(0)
+
+    no_hardware = args.no_hardware or bool(os.environ.get("HANTEK_NO_HW"))
+    asyncio.run(main_server(args.port, args.channels, no_hardware=no_hardware))

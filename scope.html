@@ -1287,6 +1287,7 @@
         let lastStatsUpdateMs = 0;
         let streamWatchdog = null;
         let autoConnectTimer = null;
+        let selfTestTimer = null;
         let connectInProgress = false;
         let channelVdivs = Array(8).fill(1.0);
         let channelProbeTypes = Array(8).fill("LOGIC");
@@ -1590,21 +1591,33 @@
             const panel = document.getElementById("selfTestPanel");
             const status = document.getElementById("selfTestStatus");
             if (panel) panel.style.display = "";
-            if (status) status.textContent = `Running… (${SELF_TEST_DURATION_MS} ms)`;
+            if (status) {
+                status.textContent = `Running… (${SELF_TEST_DURATION_MS} ms)`;
+                status.style.color = "";
+            }
+            if (selfTestTimer) clearTimeout(selfTestTimer);
+            selfTestTimer = setTimeout(() => {
+                selfTestTimer = null;
+                const s = document.getElementById("selfTestStatus");
+                if (s && s.textContent.startsWith("Running")) {
+                    s.textContent = "TIMEOUT — no result from server";
+                    s.style.color = "var(--bad)";
+                }
+            }, 10000);
         }
 
-        function showSelfTestResult(passed, samples_collected) {
+        function showSelfTestResult(passed, samples_collected, expected) {
+            if (selfTestTimer) { clearTimeout(selfTestTimer); selfTestTimer = null; }
             const status = document.getElementById("selfTestStatus");
             if (status) {
-                status.textContent = passed
-                    ? `PASS — ${samples_collected} samples`
-                    : "FAIL";
-                status.style.color = passed ? "var(--ok)" : "var(--bad)";
+                const detail = expected ? ` (got ${samples_collected}, expected ${expected})` : ` — ${samples_collected} samples`;
+                status.textContent = passed ? `PASS${detail}` : `WARN${detail}`;
+                status.style.color = passed ? "var(--ok)" : "orange";
             }
         }
 
         function handleSelfTestResult(msg) {
-            showSelfTestResult(msg.status === "pass", msg.samples_collected);
+            showSelfTestResult(msg.status === "pass", msg.samples_collected, msg.expected);
         }
 
         function setTrigLed(state) {
